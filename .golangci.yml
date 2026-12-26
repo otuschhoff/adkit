@@ -158,7 +158,7 @@ linters:
       - '(^|/)internal/(dcerpc|midl|msrpc|ndr|smb2|spn|text)/'
     rules:
       # Fixture modules test the local SDK module in place.
-      - path: '^(pki/go\.mod|integration/library-consumers/(ad-dns|combined)/go\.mod)$'
+      - path: '^integration/library-consumers/(ad-dns|combined)/go\.mod$'
         linters:
           - gomoddirectives
         text: '^local replacement are not allowed: github\.com/otuschhoff/adkit$'
