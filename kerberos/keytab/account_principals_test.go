@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/kerberos/keytab"
+	"github.com/otuschhoff/adkit/kerberos/keytab"
 )
 
 func TestAccountPrincipals(t *testing.T) {

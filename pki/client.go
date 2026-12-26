@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/otuschhoff/adbind/pki/internal/dcerpc"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/iactivation/v0"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/iobjectexporter/v0"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dtyp"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/erref/hresult"
-	_ "github.com/otuschhoff/adbind/pki/internal/msrpc/erref/win32" // Register Win32 RPC error descriptions.
+	"github.com/otuschhoff/adkit/pki/internal/dcerpc"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/iactivation/v0"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/iobjectexporter/v0"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dtyp"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/erref/hresult"
+	_ "github.com/otuschhoff/adkit/pki/internal/msrpc/erref/win32" // Register Win32 RPC error descriptions.
 	krbclient "github.com/otuschhoff/gokrb5/v9/client"
 )
 

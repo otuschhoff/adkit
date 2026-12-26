@@ -12,8 +12,8 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/otuschhoff/adbind/ad/dns"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/dns"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 type summaryLog struct {

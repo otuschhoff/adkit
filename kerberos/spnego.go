@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/otuschhoff/adbind/ad/internal/credential"
+	"github.com/otuschhoff/adkit/internal/credential"
 	"github.com/otuschhoff/gokrb5/v9/client"
 	krb5gssapi "github.com/otuschhoff/gokrb5/v9/gssapi"
 	"github.com/otuschhoff/gokrb5/v9/spnego"

@@ -15,8 +15,8 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/otuschhoff/adbind/ad/addns"
-	"github.com/otuschhoff/adbind/ad/dns"
+	"github.com/otuschhoff/adkit/addns"
+	"github.com/otuschhoff/adkit/dns"
 )
 
 const qualificationSamples = 8
@@ -272,7 +272,7 @@ func newDNSQualificationReport() dnsQualificationReport {
 	}
 	if info, ok := debug.ReadBuildInfo(); ok {
 		for _, dependency := range info.Deps {
-			if dependency.Path == "github.com/otuschhoff/adbind/ad" {
+			if dependency.Path == "github.com/otuschhoff/adkit" {
 				report.SDKVersion, report.SDKReplaced = dependency.Version, dependency.Replace != nil
 			}
 		}

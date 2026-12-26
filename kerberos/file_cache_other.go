@@ -8,7 +8,7 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/otuschhoff/adbind/ad/internal/fileguard"
+	"github.com/otuschhoff/adkit/internal/fileguard"
 	"github.com/otuschhoff/gokrb5/v9/credentials"
 )
 

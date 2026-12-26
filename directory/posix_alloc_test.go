@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/directory"
+	"github.com/otuschhoff/adkit/directory"
 )
 
 func TestAllocatePOSIXID(t *testing.T) {

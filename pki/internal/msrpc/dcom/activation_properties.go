@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"fmt"
 
-	ndr "github.com/otuschhoff/adbind/pki/internal/ndr"
+	ndr "github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 // Activation property CLSID for ActivationContextInfoData. {000001a5-0000-0000-c000-000000000046}

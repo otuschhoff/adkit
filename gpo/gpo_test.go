@@ -11,7 +11,7 @@ import (
 	"testing/fstest"
 	"unicode/utf16"
 
-	"github.com/otuschhoff/adbind/ad/gpo"
+	"github.com/otuschhoff/adkit/gpo"
 )
 
 func TestRegistryPOLStrictValidation(t *testing.T) {

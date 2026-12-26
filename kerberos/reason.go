@@ -4,8 +4,8 @@ import (
 	"errors"
 	"os"
 
-	"github.com/otuschhoff/adbind/ad/internal/kdc"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/internal/kdc"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 func ccacheObserveError(err error) error {

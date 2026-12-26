@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"sync"
 
-	dcerpc_errors "github.com/otuschhoff/adbind/pki/internal/dcerpc/errors"
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
+	dcerpc_errors "github.com/otuschhoff/adkit/pki/internal/dcerpc/errors"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
 )
 
 var (

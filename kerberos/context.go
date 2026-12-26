@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/credential"
-	"github.com/otuschhoff/adbind/ad/kerberos/gssapi"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/internal/credential"
+	"github.com/otuschhoff/adkit/kerberos/gssapi"
+	"github.com/otuschhoff/adkit/observe"
 	"github.com/otuschhoff/gokrb5/v9/iana/flags"
 )
 

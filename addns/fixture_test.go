@@ -18,8 +18,8 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/otuschhoff/adbind/ad/addns/internal/topology"
-	"github.com/otuschhoff/adbind/ad/dns"
+	"github.com/otuschhoff/adkit/addns/internal/topology"
+	"github.com/otuschhoff/adkit/dns"
 )
 
 const (

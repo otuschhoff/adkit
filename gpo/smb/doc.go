@@ -1,5 +1,5 @@
 // Package smb provides a Kerberos-authenticated SMB2/3 SYSVOL transport for
-// [github.com/otuschhoff/adbind/ad/gpo] and a minimal-configuration GPO client.
+// [github.com/otuschhoff/adkit/gpo] and a minimal-configuration GPO client.
 //
 // Consumers can use this package at two levels:
 //

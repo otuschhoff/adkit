@@ -15,9 +15,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	transportconn "github.com/otuschhoff/adbind/ad/internal/conn"
-	"github.com/otuschhoff/adbind/ad/internal/operationbudget"
-	"github.com/otuschhoff/adbind/ad/observe"
+	transportconn "github.com/otuschhoff/adkit/internal/conn"
+	"github.com/otuschhoff/adkit/internal/operationbudget"
+	"github.com/otuschhoff/adkit/observe"
 	"github.com/otuschhoff/gokrb5/v9/iana/asnapptag"
 	"github.com/otuschhoff/gokrb5/v9/iana/errorcode"
 	"github.com/otuschhoff/gokrb5/v9/messages"

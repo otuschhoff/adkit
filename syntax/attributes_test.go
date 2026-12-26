@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/secdesc"
-	"github.com/otuschhoff/adbind/ad/syntax"
+	"github.com/otuschhoff/adkit/secdesc"
+	"github.com/otuschhoff/adkit/syntax"
 )
 
 func TestDecodeLogonHours(t *testing.T) {

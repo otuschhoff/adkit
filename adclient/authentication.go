@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/otuschhoff/adbind/ad/internal/krbidentity"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/internal/krbidentity"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 var (

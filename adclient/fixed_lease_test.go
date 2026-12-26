@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	"github.com/otuschhoff/adbind/ad/internal/kdc"
-	"github.com/otuschhoff/adbind/ad/internal/testkdc"
-	"github.com/otuschhoff/adbind/ad/kerberos"
+	"github.com/otuschhoff/adkit/adclient"
+	"github.com/otuschhoff/adkit/internal/kdc"
+	"github.com/otuschhoff/adkit/internal/testkdc"
+	"github.com/otuschhoff/adkit/kerberos"
 	"github.com/otuschhoff/gokrb5/v9/crypto"
 	"github.com/otuschhoff/gokrb5/v9/types"
 )

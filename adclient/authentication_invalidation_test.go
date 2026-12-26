@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/adclient"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 func TestBrokerWarmSessionExpiry(t *testing.T) {

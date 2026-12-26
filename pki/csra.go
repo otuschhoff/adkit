@@ -14,14 +14,14 @@ import (
 
 	"golang.org/x/sync/singleflight"
 
-	"github.com/otuschhoff/adbind/ad/syntax"
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/csra"
-	csraclient "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/csra/client"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/csra/icertadmind/v0"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/csra/icertadmind2/v0"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dtyp"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/csra"
+	csraclient "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/csra/client"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/csra/icertadmind/v0"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/csra/icertadmind2/v0"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dtyp"
+	"github.com/otuschhoff/adkit/syntax"
 )
 
 // DefaultCSRAListLimit is the default maximum number of CA database rows returned by ListRows.

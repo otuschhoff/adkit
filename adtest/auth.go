@@ -6,8 +6,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/adclient"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 const testSealLimit = 65536

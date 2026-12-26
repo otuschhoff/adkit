@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	transportconn "github.com/otuschhoff/adbind/ad/internal/conn"
-	"github.com/otuschhoff/adbind/ad/observe"
+	transportconn "github.com/otuschhoff/adkit/internal/conn"
+	"github.com/otuschhoff/adkit/observe"
 	"github.com/otuschhoff/ldap/v3"
 )
 

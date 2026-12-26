@@ -1,21 +1,26 @@
-# AD SDK
+# adkit
 
-Module: `github.com/otuschhoff/adbind/ad`. Go 1.26.0 or newer is required;
-current-source qualification is pinned to Go 1.26.12. The SDK and application use the
-[MIT license](LICENSE). Dependency licenses still apply independently.
+Go SDK for Active Directory (`github.com/otuschhoff/adkit`) and Active Directory Certificate Services / PKI (`github.com/otuschhoff/adkit/pki`).
 
-Release: **v0.62.2**, tagged **ad/v0.62.2**. Consumers can pin:
+Go 1.26.0 or newer is required; current-source qualification is pinned to Go 1.26.12.
+Licensed under the [MIT license](LICENSE). Dependency licenses still apply independently.
 
-```go
-require github.com/otuschhoff/adbind/ad v0.62.2
+> Extracted from [`otuschhoff/adbind`](https://github.com/otuschhoff/adbind) (`ad/v0.65.34` and `pki/v0.2.18`) so the Active Directory and ADCS PKI libraries can be discovered, imported, and versioned independently of the `adbind` daemon and CLI binaries.
+
+## Modules
+
+| Module | Import Path | Purpose |
+|---|---|---|
+| Core AD SDK | `github.com/otuschhoff/adkit` | Combined AD client, DNS/AD-DNS, DC/KDC discovery, Kerberos, protected LDAP, Directory reads, GPO/SYSVOL, DFS, Security Descriptors, AD DNS records, TLS policy, fake DC test harness |
+| ADCS PKI | `github.com/otuschhoff/adkit/pki` | Nested module for ADCS CA discovery, certificate templates, enrollment (WCCE/ICPR/XCEP), CSRA/OCSPA administration, and SPN-to-SAN CSR validation (isolated so core SDK consumers do not pull PKI/MS-RPC dependencies) |
+
+Install:
+
+```bash
+go get github.com/otuschhoff/adkit@latest
+# Optional ADCS / PKI module:
+go get github.com/otuschhoff/adkit/pki@latest
 ```
-
-See the shared [changelog](../CHANGELOG.md) for changes and migration guidance.
-Repository access remains private; a version tag does not grant download access.
-
-Build published v0.9.0 with `GOTOOLCHAIN=go1.26.11` or newer to avoid
-[GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859). Its immutable tag retains
-the original Go 1.26.10 toolchain directive and qualification record.
 
 ## Choose a leaf
 
@@ -47,6 +52,7 @@ the original Go 1.26.10 toolchain directive and qualification record.
 | [kerberos/discovery](kerberos/discovery) | Optional locator-to-KDC-provider adapter |
 | [ldap/gssapi](ldap/gssapi) | Optional borrowed Kerberos binder |
 | [observe](observe) | Instance hooks and redacted operation outcomes |
+| [pki](pki) | Separate nested module (`github.com/otuschhoff/adkit/pki`): ADCS CA discovery, enrollment, administration, and CSR SPN-to-SAN validation |
 
 SYSVOL walks cap files, directory entries, depth, and total bytes; truncation is
 reported in `SYSVOLDetails`. Stores can implement `BoundedDirectoryReader` to
@@ -56,12 +62,13 @@ malformed records.
 GPO SMB clients share the `WithConcurrency` limit across fetches and admit at
 most 64 distinct in-flight fetches; excess requests return `ErrSYSVOLCapacity`.
 
-Every import starts with `github.com/otuschhoff/adbind/ad/`:
+Every core SDK import starts with `github.com/otuschhoff/adkit/`:
 
 ```go
-import "github.com/otuschhoff/adbind/ad/adclient" // combined AD application client
-import "github.com/otuschhoff/adbind/ad/addns"    // AD-aware DNS only
-import "github.com/otuschhoff/adbind/ad/dns"      // generic DNS only
+import "github.com/otuschhoff/adkit/adclient" // combined AD application client
+import "github.com/otuschhoff/adkit/addns"    // AD-aware DNS only
+import "github.com/otuschhoff/adkit/dns"      // generic DNS only
+import "github.com/otuschhoff/adkit/pki"      // ADCS / PKI nested module
 ```
 
 Use `adclient.NewAD` for an application needing DNS, tickets and LDAP together;
@@ -73,7 +80,7 @@ When using both protected LDAP and LDAP request types, use distinct aliases:
 
 ```go
 import (
-    adldap "github.com/otuschhoff/adbind/ad/ldap"
+    adldap "github.com/otuschhoff/adkit/ldap"
     ldapwire "github.com/otuschhoff/ldap/v3"
 )
 ```
@@ -81,7 +88,7 @@ import (
 `adldap.New` owns protected transport/search operations; `ldapwire.NewSearchRequest`
 constructs request/filter/scope/control values. The third-party package is not
 the SDK client. The DNS-to-discovery adapter may be imported as `dnsdiscovery`
-from `github.com/otuschhoff/adbind/ad/discovery/addns` when composing leaves
+from `github.com/otuschhoff/adkit/discovery/addns` when composing leaves
 manually; the combined client wires it without an extra application import.
 
 Use `adldap.SocketDialer` only when your application owns an LDAP session and
@@ -108,7 +115,7 @@ Update both import strings and qualifiers (`client.NewAD` becomes
 `adclient.NewAD`; the formerly default DNS package name `ad` becomes `addns`).
 Retired paths no longer build. API behavior, types, constructors, ownership,
 limits and protection policies otherwise remain unchanged. The module path
-and local development `replace` target remain `github.com/otuschhoff/adbind/ad`
+and local development `replace` target remain `github.com/otuschhoff/adkit`
 and the SDK directory. This migration is included in the first SDK tag,
 `ad/v0.3.0`; there are no deprecated aliases for the old import paths.
 
@@ -253,7 +260,7 @@ importer surface. Use `addns`, not its private packages.
 
 For AD-aware DNS, construct `addns.New(addns.Options{Domain: "ad.example",
 Bootstrap: endpoints, RecursionProbeZone: "external.example"})`, importing
-`github.com/otuschhoff/adbind/ad/addns` as `addns`. Bootstrap endpoints are
+`github.com/otuschhoff/adkit/addns` as `addns`. Bootstrap endpoints are
 numeric and control-plane only.
 Omit Bootstrap to read OS-configured DNS servers lazily and again on topology
 refresh (`/etc/resolv.conf` on Unix, active adapters on Windows). Local resolver
@@ -926,7 +933,7 @@ numeric endpoints.
 
 ### Account attribute names
 
-The `github.com/otuschhoff/adbind/ad/schema` package exposes the canonical
+The `github.com/otuschhoff/adkit/schema` package exposes the canonical
 LDAP spellings `AttrSAMAccountName`, `AttrObjectGUID`, `AttrObjectSID`,
 and `AttrUserAccountControl`. These constants are vocabulary, not a read
 projection or a decoder. Keep filter values LDAP-escaped and GUID/SID values
@@ -1020,8 +1027,8 @@ import (
     "errors"
     "time"
 
-    "github.com/otuschhoff/adbind/ad/adclient"
-    "github.com/otuschhoff/adbind/ad/directory"
+    "github.com/otuschhoff/adkit/adclient"
+    "github.com/otuschhoff/adkit/directory"
 )
 
 func principalMail(ctx context.Context, owner *adclient.Client, principal, realm string) (address string, resultErr error) {

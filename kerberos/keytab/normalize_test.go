@@ -3,7 +3,7 @@ package keytab_test
 import (
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/kerberos/keytab"
+	"github.com/otuschhoff/adkit/kerberos/keytab"
 )
 
 func TestNormalizePrincipal(t *testing.T) {

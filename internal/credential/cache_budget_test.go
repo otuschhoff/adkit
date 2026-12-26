@@ -8,7 +8,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/operationbudget"
+	"github.com/otuschhoff/adkit/internal/operationbudget"
 	"github.com/otuschhoff/gokrb5/v9/client"
 	krbconfig "github.com/otuschhoff/gokrb5/v9/config"
 	"github.com/otuschhoff/gokrb5/v9/keytab"

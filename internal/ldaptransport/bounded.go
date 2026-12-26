@@ -8,7 +8,7 @@ import (
 	"net"
 	"sync"
 
-	"github.com/otuschhoff/adbind/ad/internal/berwire"
+	"github.com/otuschhoff/adkit/internal/berwire"
 	"github.com/otuschhoff/ldap/v3"
 )
 

@@ -1,6 +1,6 @@
 package adclient
 
-import adldap "github.com/otuschhoff/adbind/ad/ldap"
+import adldap "github.com/otuschhoff/adkit/ldap"
 
 type (
 	// ReadProfile configures deadlines and policy for LDAP reads.

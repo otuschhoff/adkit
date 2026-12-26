@@ -3,7 +3,7 @@ package netlogon
 import (
 	"context"
 
-	"github.com/otuschhoff/adbind/ad/discovery"
+	"github.com/otuschhoff/adkit/discovery"
 )
 
 // NewProbe adapts Netlogon discovery into optional, unauthenticated site hints.

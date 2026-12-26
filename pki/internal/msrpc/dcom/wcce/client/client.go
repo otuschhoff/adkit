@@ -8,15 +8,15 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	dcerpc "github.com/otuschhoff/adbind/pki/internal/dcerpc"
-	uuid "github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	dcom "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom"
-	dcom_client "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/client"
-	iremunknown "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/iremunknown/v0"
-	iremunknown2 "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/iremunknown2/v0"
-	icertrequestd "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/wcce/icertrequestd/v0"
-	icertrequestd2 "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/wcce/icertrequestd2/v0"
-	ndr "github.com/otuschhoff/adbind/pki/internal/ndr"
+	dcerpc "github.com/otuschhoff/adkit/pki/internal/dcerpc"
+	uuid "github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	dcom "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom"
+	dcom_client "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/client"
+	iremunknown "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/iremunknown/v0"
+	iremunknown2 "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/iremunknown2/v0"
+	icertrequestd "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/wcce/icertrequestd/v0"
+	icertrequestd2 "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/wcce/icertrequestd2/v0"
+	ndr "github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 var (

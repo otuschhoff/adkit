@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 func TestCanonicalMailPolicy(t *testing.T) {

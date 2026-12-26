@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/otuschhoff/adbind/ad/dns"
-	"github.com/otuschhoff/adbind/ad/internal/dnswire"
+	"github.com/otuschhoff/adkit/dns"
+	"github.com/otuschhoff/adkit/internal/dnswire"
 )
 
 type srvEvidence struct {

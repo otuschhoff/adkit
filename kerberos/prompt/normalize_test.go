@@ -3,7 +3,7 @@ package prompt_test
 import (
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/kerberos/prompt"
+	"github.com/otuschhoff/adkit/kerberos/prompt"
 )
 
 func TestNormalizeUsername(t *testing.T) {

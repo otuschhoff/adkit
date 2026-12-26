@@ -5,7 +5,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/otuschhoff/adbind/pki/internal/dcerpc"
+	"github.com/otuschhoff/adkit/pki/internal/dcerpc"
 )
 
 // The WellKnownMapper represents the static endpoint mapper.

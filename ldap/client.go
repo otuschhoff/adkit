@@ -15,12 +15,12 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/adtls"
-	"github.com/otuschhoff/adbind/ad/internal/conn"
-	"github.com/otuschhoff/adbind/ad/internal/ldapread"
-	transport "github.com/otuschhoff/adbind/ad/internal/ldaptransport"
-	"github.com/otuschhoff/adbind/ad/internal/operationbudget"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/adtls"
+	"github.com/otuschhoff/adkit/internal/conn"
+	"github.com/otuschhoff/adkit/internal/ldapread"
+	transport "github.com/otuschhoff/adkit/internal/ldaptransport"
+	"github.com/otuschhoff/adkit/internal/operationbudget"
+	"github.com/otuschhoff/adkit/observe"
 	ldapwire "github.com/otuschhoff/ldap/v3"
 )
 

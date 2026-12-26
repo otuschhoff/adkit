@@ -9,10 +9,10 @@ import (
 	"net/netip"
 	"slices"
 
-	"github.com/otuschhoff/adbind/ad/internal/dnscache"
-	"github.com/otuschhoff/adbind/ad/internal/dnsname"
-	"github.com/otuschhoff/adbind/ad/internal/route"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/internal/dnscache"
+	"github.com/otuschhoff/adkit/internal/dnsname"
+	"github.com/otuschhoff/adkit/internal/route"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 type srvExactKey struct {

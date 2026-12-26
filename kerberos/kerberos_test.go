@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/kdc"
-	"github.com/otuschhoff/adbind/ad/internal/testkdc"
+	"github.com/otuschhoff/adkit/internal/kdc"
+	"github.com/otuschhoff/adkit/internal/testkdc"
 	"github.com/otuschhoff/gokrb5/v9/keytab"
 	"github.com/otuschhoff/gokrb5/v9/types"
 )

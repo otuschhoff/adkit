@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	ndr "github.com/otuschhoff/adbind/pki/internal/ndr"
+	ndr "github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 func (o *SID) MarshalJSON() ([]byte, error) {

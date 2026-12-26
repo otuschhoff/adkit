@@ -1,6 +1,6 @@
 package ldap
 
-import "github.com/otuschhoff/adbind/ad/internal/ldapread"
+import "github.com/otuschhoff/adkit/internal/ldapread"
 
 type (
 	// ReadProfile bounds a complete LDAP read.

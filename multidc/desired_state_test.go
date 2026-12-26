@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/multidc"
+	"github.com/otuschhoff/adkit/multidc"
 )
 
 type fakeDesiredStateTarget struct {

@@ -9,8 +9,8 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/dns"
-	"github.com/otuschhoff/adbind/ad/internal/dnswire"
+	"github.com/otuschhoff/adkit/dns"
+	"github.com/otuschhoff/adkit/internal/dnswire"
 )
 
 // Options configures DNS discovery and qualified queries.

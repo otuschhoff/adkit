@@ -4,8 +4,8 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/otuschhoff/adbind/pki/internal/dcerpc/errors"
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/dcerpc/errors"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
 	"github.com/otuschhoff/gokrb5/v9/client"
 	"github.com/otuschhoff/gokrb5/v9/spnego"
 )
@@ -411,7 +411,7 @@ func WithEndpoint(s string) BindOption {
 //
 // Use this option to provide custom error mappers for the connection:
 //
-//	import "github.com/otuschhoff/adbind/pki/internal/msrpc/erref/win32"
+//	import "github.com/otuschhoff/adkit/pki/internal/msrpc/erref/win32"
 //
 //	cli, err := winreg.NewWinregClient(ctx, conn,
 //	  dcerpc.WithSeal(), dcerpc.WithErrorMapper(win32.Mapper{}))

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/discovery"
+	"github.com/otuschhoff/adkit/discovery"
 )
 
 func ExampleNew() {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/kerberos"
+	"github.com/otuschhoff/adkit/kerberos"
 	vendor "github.com/otuschhoff/gokrb5/v9/keytab"
 )
 

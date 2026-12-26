@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/observe"
 	"github.com/otuschhoff/gokrb5/v9/iana/errorcode"
 	"github.com/otuschhoff/gokrb5/v9/messages"
 	"github.com/otuschhoff/gokrb5/v9/types"

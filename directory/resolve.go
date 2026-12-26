@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
 )
 
 const (

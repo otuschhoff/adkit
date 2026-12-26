@@ -11,8 +11,8 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/otuschhoff/adbind/ad/kerberos"
-	"github.com/otuschhoff/adbind/ad/kerberos/keytab"
+	"github.com/otuschhoff/adkit/kerberos"
+	"github.com/otuschhoff/adkit/kerberos/keytab"
 )
 
 const (

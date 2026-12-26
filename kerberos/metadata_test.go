@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/credential"
-	"github.com/otuschhoff/adbind/ad/internal/sspi"
-	"github.com/otuschhoff/adbind/ad/internal/testkdc"
+	"github.com/otuschhoff/adkit/internal/credential"
+	"github.com/otuschhoff/adkit/internal/sspi"
+	"github.com/otuschhoff/adkit/internal/testkdc"
 	"github.com/otuschhoff/gokrb5/v9/crypto"
 	krbgssapi "github.com/otuschhoff/gokrb5/v9/gssapi"
 	"github.com/otuschhoff/gokrb5/v9/iana/keyusage"

@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/discovery/netlogon"
+	"github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/discovery/netlogon"
 )
 
 func TestNewProbeConcurrentEndpointsAreIndependent(t *testing.T) {

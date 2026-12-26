@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/xcep"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/xcep"
 	krbclient "github.com/otuschhoff/gokrb5/v9/client"
 )
 

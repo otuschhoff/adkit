@@ -8,7 +8,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 func TestDistinctWorkLimitKeepsCoalescing(t *testing.T) {

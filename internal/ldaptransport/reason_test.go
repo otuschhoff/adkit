@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/observe"
 	ldapwire "github.com/otuschhoff/ldap/v3"
 )
 

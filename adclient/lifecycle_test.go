@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/directory"
+	"github.com/otuschhoff/adkit/directory"
 )
 
 type blockedResolver struct {

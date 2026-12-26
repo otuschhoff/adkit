@@ -8,10 +8,10 @@ import (
 	"errors"
 	"net"
 
-	"github.com/otuschhoff/adbind/ad/addns"
-	"github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/dns"
-	"github.com/otuschhoff/adbind/ad/internal/dnswire"
+	"github.com/otuschhoff/adkit/addns"
+	"github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/dns"
+	"github.com/otuschhoff/adkit/internal/dnswire"
 )
 
 // Resolver adapts a borrowed AD DNS client to the discovery resolver interface.

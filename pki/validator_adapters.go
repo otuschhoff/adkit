@@ -11,9 +11,9 @@ import (
 
 	"golang.org/x/sync/singleflight"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/pki/internal/spn"
+	"github.com/otuschhoff/adkit/adclient"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/pki/internal/spn"
 )
 
 // pendingRowColumns lists the AD CS database columns fetched for each pending

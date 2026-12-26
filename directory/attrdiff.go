@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 // AttrAction specifies how [PlanAttributeChanges] modifies an LDAP attribute.

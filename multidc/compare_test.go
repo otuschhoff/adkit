@@ -3,7 +3,7 @@ package multidc_test
 import (
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/multidc"
+	"github.com/otuschhoff/adkit/multidc"
 )
 
 func TestCompareReplicaSets(t *testing.T) {

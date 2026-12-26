@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/otuschhoff/adbind/pki/internal/ndr"
+	"github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 func (o *UnicodeString) BeforePreparePayload(ctx context.Context) error {

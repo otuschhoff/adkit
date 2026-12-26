@@ -11,7 +11,7 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 const (

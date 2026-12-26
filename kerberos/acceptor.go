@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/keytabfile"
-	"github.com/otuschhoff/adbind/ad/kerberos/gssapi"
+	"github.com/otuschhoff/adkit/internal/keytabfile"
+	"github.com/otuschhoff/adkit/kerberos/gssapi"
 	"github.com/otuschhoff/gokrb5/v9/keytab"
 	"github.com/otuschhoff/gokrb5/v9/messages"
 )

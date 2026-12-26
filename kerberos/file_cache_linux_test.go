@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/otuschhoff/adbind/ad/internal/credential"
+	"github.com/otuschhoff/adkit/internal/credential"
 	"github.com/otuschhoff/gokrb5/v9/credentials"
 	"github.com/otuschhoff/gokrb5/v9/types"
 )

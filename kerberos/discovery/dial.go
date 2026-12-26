@@ -6,9 +6,9 @@ import (
 	"net"
 	"strconv"
 
-	locate "github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/internal/endpointdial"
-	"github.com/otuschhoff/adbind/ad/internal/kdc"
+	locate "github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/internal/endpointdial"
+	"github.com/otuschhoff/adkit/internal/kdc"
 )
 
 // DialContext uses the locator's addresses, never an ambient DNS resolver.

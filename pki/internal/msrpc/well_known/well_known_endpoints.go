@@ -1,7 +1,7 @@
 package well_known
 
 import (
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
 )
 
 var (

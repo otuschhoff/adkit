@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
-	"github.com/otuschhoff/adbind/ad/secdesc"
-	"github.com/otuschhoff/adbind/ad/syntax"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
+	"github.com/otuschhoff/adkit/secdesc"
+	"github.com/otuschhoff/adkit/syntax"
 )
 
 // GroupScope identifies the Active Directory scope of a group.

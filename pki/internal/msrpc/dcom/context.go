@@ -3,7 +3,7 @@ package dcom
 import (
 	"fmt"
 
-	"github.com/otuschhoff/adbind/pki/internal/ndr"
+	"github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 // InterfacePointer function encodes the context object into an InterfacePointer.

@@ -12,10 +12,10 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/gpo"
-	"github.com/otuschhoff/adbind/ad/kerberos"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
+	"github.com/otuschhoff/adkit/gpo"
+	"github.com/otuschhoff/adkit/kerberos"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
 )
 
 type stubQuerier struct {

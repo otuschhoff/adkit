@@ -11,10 +11,10 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/ad/schema"
-	"github.com/otuschhoff/adbind/ad/syntax"
+	"github.com/otuschhoff/adkit/adclient"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/schema"
+	"github.com/otuschhoff/adkit/syntax"
 )
 
 const (

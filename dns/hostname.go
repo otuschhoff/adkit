@@ -5,7 +5,7 @@ import (
 	"net/netip"
 	"strings"
 
-	"github.com/otuschhoff/adbind/ad/internal/dnsname"
+	"github.com/otuschhoff/adkit/internal/dnsname"
 )
 
 // NormalizeHostname lowercases s, strips a single trailing dot, and validates

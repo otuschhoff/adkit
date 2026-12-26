@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/otuschhoff/adbind/ad/internal/dnswire"
+	"github.com/otuschhoff/adkit/internal/dnswire"
 )
 
 // Exchange sends one question to the supplied DNS server (default port 53).

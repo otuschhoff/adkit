@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/otuschhoff/adbind/pki/internal/dcerpc"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcetypes"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dtyp"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/well_known"
+	"github.com/otuschhoff/adkit/pki/internal/dcerpc"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcetypes"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dtyp"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/well_known"
 )
 
 func EndpointMapper(ctx context.Context, addr string, opts ...dcerpc.Option) dcerpc.Option {

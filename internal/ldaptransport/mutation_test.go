@@ -15,7 +15,7 @@ import (
 
 	ber "github.com/go-asn1-ber/asn1-ber"
 
-	"github.com/otuschhoff/adbind/ad/internal/testldap"
+	"github.com/otuschhoff/adkit/internal/testldap"
 	"github.com/otuschhoff/ldap/v3"
 )
 

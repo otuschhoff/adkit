@@ -8,10 +8,10 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"github.com/otuschhoff/adbind/ad/dfs"
-	"github.com/otuschhoff/adbind/ad/directory"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
+	"github.com/otuschhoff/adkit/dfs"
+	"github.com/otuschhoff/adkit/directory"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
 )
 
 func TestTargetListDecodeEncodeRoundTrip(t *testing.T) {

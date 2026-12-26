@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/secdesc"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/secdesc"
 )
 
 // ReadDomainMetadataQuery is the [Querier] equivalent of [ReadDomainMetadata].

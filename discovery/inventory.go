@@ -5,8 +5,8 @@ import (
 	"context"
 	"slices"
 
-	"github.com/otuschhoff/adbind/ad/internal/route"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/internal/route"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 // ServiceInventory contains current candidates only. Discovered distinguishes

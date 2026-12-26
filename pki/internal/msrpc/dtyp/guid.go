@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	uuid "github.com/otuschhoff/adbind/pki/internal/midl/uuid"
+	uuid "github.com/otuschhoff/adkit/pki/internal/midl/uuid"
 )
 
 func (g *GUID) String() string {

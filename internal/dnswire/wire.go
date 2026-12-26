@@ -17,8 +17,8 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	connutil "github.com/otuschhoff/adbind/ad/internal/conn"
-	"github.com/otuschhoff/adbind/ad/observe"
+	connutil "github.com/otuschhoff/adkit/internal/conn"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 // DefaultPort is the DNS service port used when an endpoint omits its port.

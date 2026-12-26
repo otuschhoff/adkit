@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/multidc"
+	"github.com/otuschhoff/adkit/multidc"
 )
 
 func TestStrictReadPreservesReplicaOrder(t *testing.T) {

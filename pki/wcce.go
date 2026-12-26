@@ -7,14 +7,14 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/wcce"
-	wcceclient "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/wcce/client"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/wcce/icertrequestd/v0"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/wcce/icertrequestd2/v0"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dtyp"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/erref/hresult"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/wcce"
+	wcceclient "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/wcce/client"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/wcce/icertrequestd/v0"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/wcce/icertrequestd2/v0"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dtyp"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/erref/hresult"
 )
 
 const (

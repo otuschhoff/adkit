@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/operationbudget"
+	"github.com/otuschhoff/adkit/internal/operationbudget"
 )
 
 func TestCredentialOperationHonorsScopedReadBudgetAndEarlierCaller(t *testing.T) {

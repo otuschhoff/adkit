@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"github.com/otuschhoff/adbind/pki/internal/ndr"
+	"github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 func TestVariantTypedNullSafeArray(t *testing.T) {

@@ -8,11 +8,11 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	dcerpc "github.com/otuschhoff/adbind/pki/internal/dcerpc"
-	uuid "github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	dcetypes "github.com/otuschhoff/adbind/pki/internal/msrpc/dcetypes"
-	dtyp "github.com/otuschhoff/adbind/pki/internal/msrpc/dtyp"
-	ndr "github.com/otuschhoff/adbind/pki/internal/ndr"
+	dcerpc "github.com/otuschhoff/adkit/pki/internal/dcerpc"
+	uuid "github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	dcetypes "github.com/otuschhoff/adkit/pki/internal/msrpc/dcetypes"
+	dtyp "github.com/otuschhoff/adkit/pki/internal/msrpc/dtyp"
+	ndr "github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 var (

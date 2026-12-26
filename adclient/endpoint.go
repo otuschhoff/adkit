@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/internal/dnsname"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/internal/dnsname"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 var (

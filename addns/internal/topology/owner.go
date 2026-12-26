@@ -10,12 +10,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/dns"
-	"github.com/otuschhoff/adbind/ad/internal/dnswire"
-	"github.com/otuschhoff/adbind/ad/internal/flight"
-	"github.com/otuschhoff/adbind/ad/internal/osdns"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/dns"
+	"github.com/otuschhoff/adkit/internal/dnswire"
+	"github.com/otuschhoff/adkit/internal/flight"
+	"github.com/otuschhoff/adkit/internal/osdns"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 // Owner manages the on-demand qualification and lifetime of AD DNS endpoints.

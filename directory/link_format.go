@@ -3,8 +3,8 @@ package directory
 import (
 	"strings"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
 )
 
 // CollectSameDomainLinkDNs filters rawDNs to unique canonical DNs that belong

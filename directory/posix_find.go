@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"slices"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
 )
 
 // POSIXUserAttributesList returns the standard LDAP attributes needed to read

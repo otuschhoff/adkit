@@ -10,13 +10,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/internal/ldapread"
-	"github.com/otuschhoff/adbind/ad/internal/operationbudget"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/readrace"
-	"github.com/otuschhoff/adbind/ad/schema"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/internal/ldapread"
+	"github.com/otuschhoff/adkit/internal/operationbudget"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/readrace"
+	"github.com/otuschhoff/adkit/schema"
 	"github.com/otuschhoff/ldap/v3"
 )
 

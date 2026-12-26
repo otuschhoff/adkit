@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/sspi"
+	"github.com/otuschhoff/adkit/internal/sspi"
 )
 
 // SSPIProtection is the identity and protection negotiated by a native SSPI exchange.

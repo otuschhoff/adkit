@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/ldap"
 )
 
 func TestSDKDistinguishedName(t *testing.T) {

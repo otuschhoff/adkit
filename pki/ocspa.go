@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/oaut"
-	ocspaclient "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/ocspa/client"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/ocspa/iocspadmind/v0"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dtyp"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/oaut"
+	ocspaclient "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/ocspa/client"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/ocspa/iocspadmind/v0"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dtyp"
 )
 
 const (

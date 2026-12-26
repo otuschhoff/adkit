@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/credential"
-	"github.com/otuschhoff/adbind/ad/kerberos/keytab"
+	"github.com/otuschhoff/adkit/internal/credential"
+	"github.com/otuschhoff/adkit/kerberos/keytab"
 	"github.com/otuschhoff/gokrb5/v9/client"
 	"github.com/otuschhoff/gokrb5/v9/credentials"
 	vendorkeytab "github.com/otuschhoff/gokrb5/v9/keytab"

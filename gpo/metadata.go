@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 const (

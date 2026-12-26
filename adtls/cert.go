@@ -21,7 +21,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/otuschhoff/adbind/ad/internal/fileguard"
+	"github.com/otuschhoff/adkit/internal/fileguard"
 )
 
 const (

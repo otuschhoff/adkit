@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/otuschhoff/adbind/ad/internal/ldapread"
+	"github.com/otuschhoff/adkit/internal/ldapread"
 )
 
 type (

@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"github.com/otuschhoff/adbind/ad/syntax"
+	"github.com/otuschhoff/adkit/syntax"
 )
 
 func TestFileTimeParseAndFormat(t *testing.T) {

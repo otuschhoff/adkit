@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/kerberos"
+	"github.com/otuschhoff/adkit/kerberos"
 )
 
 func run() (result error) {

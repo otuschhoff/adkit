@@ -8,7 +8,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/otuschhoff/adbind/pki/internal/spn"
+	"github.com/otuschhoff/adkit/pki/internal/spn"
 	"github.com/otuschhoff/gokrb5/v9/client"
 	"github.com/otuschhoff/gokrb5/v9/gssapi"
 	"github.com/otuschhoff/gokrb5/v9/spnego"

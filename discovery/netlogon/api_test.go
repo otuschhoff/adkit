@@ -15,7 +15,7 @@ import (
 
 	ber "github.com/go-asn1-ber/asn1-ber"
 
-	"github.com/otuschhoff/adbind/ad/discovery/netlogon"
+	"github.com/otuschhoff/adkit/discovery/netlogon"
 )
 
 type replyConn struct {

@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/sspi"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/internal/sspi"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 type nativeReference struct {

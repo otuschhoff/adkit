@@ -10,8 +10,8 @@ import (
 
 	"github.com/jcmturner/gofork/encoding/asn1"
 
-	"github.com/otuschhoff/adbind/ad/internal/operationbudget"
-	"github.com/otuschhoff/adbind/ad/internal/testkdc"
+	"github.com/otuschhoff/adkit/internal/operationbudget"
+	"github.com/otuschhoff/adkit/internal/testkdc"
 	"github.com/otuschhoff/gokrb5/v9/crypto"
 	"github.com/otuschhoff/gokrb5/v9/iana/errorcode"
 	"github.com/otuschhoff/gokrb5/v9/iana/keyusage"

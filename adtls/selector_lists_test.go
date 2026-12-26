@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/adtls"
+	"github.com/otuschhoff/adkit/adtls"
 )
 
 func TestParseCASelectorLists(t *testing.T) {

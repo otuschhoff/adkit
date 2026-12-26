@@ -1,4 +1,4 @@
-module github.com/otuschhoff/adbind/ad
+module github.com/otuschhoff/adkit
 
 go 1.26.12
 

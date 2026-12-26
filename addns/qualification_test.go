@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/otuschhoff/adbind/ad/dns"
+	"github.com/otuschhoff/adkit/dns"
 )
 
 func namespaceFixture(t *testing.T, f *d3Fixture, hook func(context.Context, d3Question, *dnsmessage.Message) error) {

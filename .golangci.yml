@@ -147,7 +147,7 @@ linters:
         type: module
         description: Interprocedural nil-panic static analyzer
         settings:
-          include-pkgs: github.com/otuschhoff/adbind
+          include-pkgs: github.com/otuschhoff/adkit
           pretty-print: "false"
           group-error-messages: "false"
           exclude-test-files: "false"
@@ -157,12 +157,11 @@ linters:
       # Absorbed DCE/RPC, NDR, SMB2, SPN, and generated MS-RPC wire packages under pki/internal.
       - '(^|/)internal/(dcerpc|midl|msrpc|ndr|smb2|spn|text)/'
     rules:
-      # The checkout and fixture modules test the SDK and PKI modules in place. Archive
-      # consumers test the normal module requirement without a replacement.
-      - path: '^(go\.mod|pki/go\.mod|integration/library-consumers/(ad-dns|combined)/go\.mod)$'
+      # Fixture modules test the local SDK module in place.
+      - path: '^(pki/go\.mod|integration/library-consumers/(ad-dns|combined)/go\.mod)$'
         linters:
           - gomoddirectives
-        text: '^local replacement are not allowed: github\.com/otuschhoff/adbind/(ad|pki)$'
+        text: '^local replacement are not allowed: github\.com/otuschhoff/adkit$'
       # Relax complexity, global-table, and error-wrapping rules in test files
       - path: _test\.go
         linters:

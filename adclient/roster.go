@@ -14,9 +14,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/internal/dnsname"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/internal/dnsname"
 )
 
 const maxFanOutWorkers = 64

@@ -15,9 +15,9 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/otuschhoff/adbind/ad/internal/dnswire"
-	"github.com/otuschhoff/adbind/ad/internal/flight"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/internal/dnswire"
+	"github.com/otuschhoff/adkit/internal/flight"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 const (

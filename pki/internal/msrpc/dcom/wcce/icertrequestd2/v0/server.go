@@ -8,10 +8,10 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	dcerpc "github.com/otuschhoff/adbind/pki/internal/dcerpc"
-	uuid "github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	icertrequestd "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/wcce/icertrequestd/v0"
-	ndr "github.com/otuschhoff/adbind/pki/internal/ndr"
+	dcerpc "github.com/otuschhoff/adkit/pki/internal/dcerpc"
+	uuid "github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	icertrequestd "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/wcce/icertrequestd/v0"
+	ndr "github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 var (

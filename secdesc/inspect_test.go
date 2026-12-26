@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/secdesc"
+	"github.com/otuschhoff/adkit/secdesc"
 )
 
 func TestWellKnownTablesAndFormatters(t *testing.T) {

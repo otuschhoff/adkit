@@ -6,7 +6,7 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/dns"
+	"github.com/otuschhoff/adkit/dns"
 )
 
 func TestBootstrapMethodValidationAndDisabledExplicitConfiguration(t *testing.T) {

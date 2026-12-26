@@ -5,8 +5,8 @@ import (
 	"encoding/binary"
 	"fmt"
 
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dtyp"
-	"github.com/otuschhoff/adbind/pki/internal/ndr"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dtyp"
+	"github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 type ColumnType uint32

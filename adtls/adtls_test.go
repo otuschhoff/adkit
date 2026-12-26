@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/adtls"
-	"github.com/otuschhoff/adbind/ad/internal/testpki"
+	"github.com/otuschhoff/adkit/adtls"
+	"github.com/otuschhoff/adkit/internal/testpki"
 )
 
 func TestLoadAndCloneClientCertificate(t *testing.T) {

@@ -16,10 +16,10 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	adns "github.com/otuschhoff/adbind/ad/addns"
-	"github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/dns"
-	"github.com/otuschhoff/adbind/ad/observe"
+	adns "github.com/otuschhoff/adkit/addns"
+	"github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/dns"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 type cacheQuestion struct {

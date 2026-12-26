@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/pki/internal/spn"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/pki/internal/spn"
 )
 
 // MatchEnrollmentServicesForHost filters enrollment services matching host,

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/directory"
+	"github.com/otuschhoff/adkit/directory"
 )
 
 func TestRecipientFailurePoliciesStayDistinct(t *testing.T) {

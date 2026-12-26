@@ -12,9 +12,9 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/dns"
-	"github.com/otuschhoff/adbind/ad/internal/dnswire"
+	"github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/dns"
+	"github.com/otuschhoff/adkit/internal/dnswire"
 )
 
 func srvName(domain, site string) string {

@@ -10,12 +10,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/addns"
-	"github.com/otuschhoff/adbind/ad/dns"
-	"github.com/otuschhoff/adbind/ad/internal/dnscache"
-	"github.com/otuschhoff/adbind/ad/internal/dnsclient"
-	"github.com/otuschhoff/adbind/ad/internal/flight"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/addns"
+	"github.com/otuschhoff/adkit/dns"
+	"github.com/otuschhoff/adkit/internal/dnscache"
+	"github.com/otuschhoff/adkit/internal/dnsclient"
+	"github.com/otuschhoff/adkit/internal/flight"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 // CacheOptions bounds the memory-only discovery cache. Zero selects the

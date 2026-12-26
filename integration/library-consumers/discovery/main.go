@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/discovery"
+	"github.com/otuschhoff/adkit/discovery"
 )
 
 type resolver struct{ domain string }

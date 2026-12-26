@@ -8,8 +8,8 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/otuschhoff/adbind/ad/internal/dnswire"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/internal/dnswire"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 // SummaryPurpose identifies which policy and attribution apply to DNS work.

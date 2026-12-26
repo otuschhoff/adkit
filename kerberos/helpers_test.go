@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/internal/testpki"
-	"github.com/otuschhoff/adbind/ad/kerberos"
+	"github.com/otuschhoff/adkit/internal/testpki"
+	"github.com/otuschhoff/adkit/kerberos"
 )
 
 func TestResolveFileCCacheFlag(t *testing.T) {

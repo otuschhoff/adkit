@@ -4,7 +4,7 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/discovery"
+	"github.com/otuschhoff/adkit/discovery"
 )
 
 func TestInventoryEventCloneIsolatesSlices(t *testing.T) {

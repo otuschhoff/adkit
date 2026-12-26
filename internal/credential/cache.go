@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/operationbudget"
+	"github.com/otuschhoff/adkit/internal/operationbudget"
 	"github.com/otuschhoff/gokrb5/v9/client"
 	"github.com/otuschhoff/gokrb5/v9/credentials"
 )

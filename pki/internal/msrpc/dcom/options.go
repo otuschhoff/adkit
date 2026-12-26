@@ -1,8 +1,8 @@
 package dcom
 
 import (
-	dcerpc "github.com/otuschhoff/adbind/pki/internal/dcerpc"
-	dtyp "github.com/otuschhoff/adbind/pki/internal/msrpc/dtyp"
+	dcerpc "github.com/otuschhoff/adkit/pki/internal/dcerpc"
+	dtyp "github.com/otuschhoff/adkit/pki/internal/msrpc/dtyp"
 )
 
 // Superclass option is an alias of the dcerpc.WithNoBind option.

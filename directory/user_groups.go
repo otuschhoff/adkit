@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
 )
 
 // UserGroupSummary describes one resolved direct memberOf group for a user.

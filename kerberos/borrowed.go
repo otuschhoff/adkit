@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/credential"
+	"github.com/otuschhoff/adkit/internal/credential"
 	"github.com/otuschhoff/gokrb5/v9/client"
 	krbconfig "github.com/otuschhoff/gokrb5/v9/config"
 	"github.com/otuschhoff/gokrb5/v9/credentials"

@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/ad/internal/ldapread"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/internal/ldapread"
+	adldap "github.com/otuschhoff/adkit/ldap"
 	"github.com/otuschhoff/ldap/v3"
 )
 

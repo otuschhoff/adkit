@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/kerberos/keytab"
+	"github.com/otuschhoff/adkit/kerberos/keytab"
 )
 
 func TestCredentialMethodOrderFallbackAndPinning(t *testing.T) {

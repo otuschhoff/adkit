@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/dnswire"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/internal/dnswire"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 // Cache and discovery error classifications.

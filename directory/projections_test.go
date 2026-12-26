@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/directory"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
-	"github.com/otuschhoff/adbind/ad/secdesc"
+	"github.com/otuschhoff/adkit/directory"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
+	"github.com/otuschhoff/adkit/secdesc"
 	"github.com/otuschhoff/ldap/v3"
 )
 

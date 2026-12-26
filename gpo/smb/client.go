@@ -13,13 +13,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/ad/gpo"
-	"github.com/otuschhoff/adbind/ad/internal/flight"
-	"github.com/otuschhoff/adbind/ad/kerberos"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/adclient"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/gpo"
+	"github.com/otuschhoff/adkit/internal/flight"
+	"github.com/otuschhoff/adkit/kerberos"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 const (

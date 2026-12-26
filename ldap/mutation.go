@@ -11,9 +11,9 @@ import (
 
 	ber "github.com/go-asn1-ber/asn1-ber"
 
-	"github.com/otuschhoff/adbind/ad/internal/conn"
-	transport "github.com/otuschhoff/adbind/ad/internal/ldaptransport"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/internal/conn"
+	transport "github.com/otuschhoff/adkit/internal/ldaptransport"
+	"github.com/otuschhoff/adkit/observe"
 	ldapwire "github.com/otuschhoff/ldap/v3"
 )
 

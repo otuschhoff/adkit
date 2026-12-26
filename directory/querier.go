@@ -8,7 +8,7 @@ import (
 
 	ber "github.com/go-asn1-ber/asn1-ber"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	adldap "github.com/otuschhoff/adkit/ldap"
 	"github.com/otuschhoff/ldap/v3"
 )
 

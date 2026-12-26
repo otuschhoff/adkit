@@ -10,16 +10,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/addns"
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/ad/discovery"
-	dnsdiscovery "github.com/otuschhoff/adbind/ad/discovery/addns"
-	"github.com/otuschhoff/adbind/ad/dns"
-	"github.com/otuschhoff/adbind/ad/internal/dnscache"
-	"github.com/otuschhoff/adbind/ad/kerberos"
-	kdcdiscovery "github.com/otuschhoff/adbind/ad/kerberos/discovery"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/addns"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/discovery"
+	dnsdiscovery "github.com/otuschhoff/adkit/discovery/addns"
+	"github.com/otuschhoff/adkit/dns"
+	"github.com/otuschhoff/adkit/internal/dnscache"
+	"github.com/otuschhoff/adkit/kerberos"
+	kdcdiscovery "github.com/otuschhoff/adkit/kerberos/discovery"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 // ADOptions creates one owner of AD-aware DNS, service discovery, shared

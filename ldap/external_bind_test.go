@@ -6,9 +6,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/adtest"
-	"github.com/otuschhoff/adbind/ad/internal/testpki"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/adtest"
+	"github.com/otuschhoff/adkit/internal/testpki"
+	adldap "github.com/otuschhoff/adkit/ldap"
 	ldapwire "github.com/otuschhoff/ldap/v3"
 )
 

@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/secdesc"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/secdesc"
 )
 
 func TestEntryTypedAccessors(t *testing.T) {

@@ -7,9 +7,9 @@ import (
 	"io"
 	"sync"
 
-	"github.com/otuschhoff/adbind/pki/internal/dcerpc/errors"
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	"github.com/otuschhoff/adbind/pki/internal/ndr"
+	"github.com/otuschhoff/adkit/pki/internal/dcerpc/errors"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 // SecurityTrailerSize is the size of the security trailer.

@@ -43,7 +43,7 @@ linters:
         description: Interprocedural nil-flow analysis using the official NilAway adapter.
         original-url: https://github.com/uber-go/nilaway
         settings:
-          include-pkgs: github.com/otuschhoff/adbind
+          include-pkgs: github.com/otuschhoff/adkit
           pretty-print: "false"
           group-error-messages: "false"
           exclude-test-files: "false"

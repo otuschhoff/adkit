@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/secdesc"
+	"github.com/otuschhoff/adkit/secdesc"
 )
 
 const (

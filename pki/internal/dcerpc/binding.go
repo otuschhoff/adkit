@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
 )
 
 // The protocol sequence.

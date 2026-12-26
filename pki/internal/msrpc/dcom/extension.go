@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"fmt"
 
-	dtyp "github.com/otuschhoff/adbind/pki/internal/msrpc/dtyp"
-	ndr "github.com/otuschhoff/adbind/pki/internal/ndr"
+	dtyp "github.com/otuschhoff/adkit/pki/internal/msrpc/dtyp"
+	ndr "github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 const ErrorStringSignature uint32 = 0xFFFFFFFF

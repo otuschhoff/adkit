@@ -9,8 +9,8 @@ import (
 	"net"
 	"strconv"
 
-	dcerpc "github.com/otuschhoff/adbind/pki/internal/dcerpc"
-	uuid "github.com/otuschhoff/adbind/pki/internal/midl/uuid"
+	dcerpc "github.com/otuschhoff/adkit/pki/internal/dcerpc"
+	uuid "github.com/otuschhoff/adkit/pki/internal/midl/uuid"
 )
 
 var (

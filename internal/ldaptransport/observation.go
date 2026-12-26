@@ -4,7 +4,7 @@ import (
 	"context"
 	"net"
 
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 type observedHandshake struct {

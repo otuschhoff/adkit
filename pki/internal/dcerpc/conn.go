@@ -9,9 +9,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/otuschhoff/adbind/pki/internal/dcerpc/errors"
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	"github.com/otuschhoff/adbind/pki/internal/smb2"
+	"github.com/otuschhoff/adkit/pki/internal/dcerpc/errors"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/smb2"
 )
 
 // BufferedConn is a raw connection wrapper to optimize the short

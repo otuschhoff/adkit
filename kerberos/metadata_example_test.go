@@ -3,7 +3,7 @@ package kerberos_test
 import (
 	"fmt"
 
-	"github.com/otuschhoff/adbind/ad/kerberos"
+	"github.com/otuschhoff/adkit/kerberos"
 )
 
 func ExampleSecurityContextTicketMetadata() {

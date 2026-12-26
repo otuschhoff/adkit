@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/otuschhoff/adbind/ad/secdesc"
+	"github.com/otuschhoff/adkit/secdesc"
 )
 
 const (

@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/otuschhoff/adbind/pki/internal/dcerpc"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/wcce"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/epm/epm/v3"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/icpr/icertpassage/v0"
-	"github.com/otuschhoff/adbind/pki/internal/smb2"
+	"github.com/otuschhoff/adkit/pki/internal/dcerpc"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/wcce"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/epm/epm/v3"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/icpr/icertpassage/v0"
+	"github.com/otuschhoff/adkit/pki/internal/smb2"
 )
 
 // DefaultICPREndpoint is the standard named-pipe binding for MS-ICPR.

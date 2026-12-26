@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/otuschhoff/adbind/ad/dns"
+	"github.com/otuschhoff/adkit/dns"
 )
 
 // DNSFailureSummary wraps a [*dns.Failure] with concise, actionable CLI

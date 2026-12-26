@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/otuschhoff/adbind/ad/internal/krbidentity"
-	"github.com/otuschhoff/adbind/ad/kerberos"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/internal/krbidentity"
+	"github.com/otuschhoff/adkit/kerberos"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 // FixedLeaseAuthenticator adapts a single already-acquired [*kerberos.Lease]

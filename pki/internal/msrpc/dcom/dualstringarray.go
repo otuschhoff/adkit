@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"unicode/utf16"
 
-	dcerpc "github.com/otuschhoff/adbind/pki/internal/dcerpc"
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcetypes"
+	dcerpc "github.com/otuschhoff/adkit/pki/internal/dcerpc"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcetypes"
 )
 
 type StringBinding struct {

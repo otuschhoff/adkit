@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/ldap"
 )
 
 func TestValidateTrustPolicy(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/otuschhoff/adbind/ad/dns"
+	"github.com/otuschhoff/adkit/dns"
 )
 
 // BootstrapMethod identifies a source of control-plane routing hints.

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/kerberos"
+	"github.com/otuschhoff/adkit/kerberos"
 )
 
 func TestOpenSSPIExchangeCanceled(t *testing.T) {

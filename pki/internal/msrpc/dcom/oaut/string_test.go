@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/otuschhoff/adbind/pki/internal/ndr"
+	"github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 func TestStringCanonical(t *testing.T) {

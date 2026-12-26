@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/otuschhoff/adbind/ad/internal/keytabfile"
+	"github.com/otuschhoff/adkit/internal/keytabfile"
 )
 
 type (

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/secdesc"
+	"github.com/otuschhoff/adkit/secdesc"
 )
 
 func buildTestSID(authority uint64, subs ...uint32) []byte {

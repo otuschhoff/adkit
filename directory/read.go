@@ -10,10 +10,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/otuschhoff/adbind/ad/internal/krbidentity"
-	"github.com/otuschhoff/adbind/ad/internal/ldapread"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
+	"github.com/otuschhoff/adkit/internal/krbidentity"
+	"github.com/otuschhoff/adkit/internal/ldapread"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
 	"github.com/otuschhoff/ldap/v3"
 )
 

@@ -3,7 +3,7 @@ package syntax
 import (
 	"errors"
 
-	"github.com/otuschhoff/adbind/ad/secdesc"
+	"github.com/otuschhoff/adkit/secdesc"
 )
 
 // DecodeGUID validates a 16-byte raw binary Windows mixed-endian objectGUID

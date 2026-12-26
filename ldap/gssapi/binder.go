@@ -7,9 +7,9 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/otuschhoff/adbind/ad/internal/krbidentity"
-	"github.com/otuschhoff/adbind/ad/kerberos"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/internal/krbidentity"
+	"github.com/otuschhoff/adkit/kerberos"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 // Binder creates LDAP security contexts from a borrowed Kerberos credential owner.

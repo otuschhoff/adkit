@@ -5,12 +5,12 @@ import (
 	"net"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	"github.com/otuschhoff/adbind/ad/adtest"
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/ad/discovery"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
+	"github.com/otuschhoff/adkit/adclient"
+	"github.com/otuschhoff/adkit/adtest"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/discovery"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
 	ldapwire "github.com/otuschhoff/ldap/v3"
 )
 

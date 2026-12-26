@@ -7,9 +7,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	"github.com/otuschhoff/adbind/ad/adtest"
-	"github.com/otuschhoff/adbind/ad/internal/testpki"
+	"github.com/otuschhoff/adkit/adclient"
+	"github.com/otuschhoff/adkit/adtest"
+	"github.com/otuschhoff/adkit/internal/testpki"
 	ldapwire "github.com/otuschhoff/ldap/v3"
 )
 

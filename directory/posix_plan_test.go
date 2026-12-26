@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/directory"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/directory"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 type funcMutator func(context.Context, adldap.MutationRequest) (adldap.MutationResult, error)

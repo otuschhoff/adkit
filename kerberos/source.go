@@ -13,11 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/adtls"
-	"github.com/otuschhoff/adbind/ad/internal/credential"
-	"github.com/otuschhoff/adbind/ad/internal/keytabfile"
-	"github.com/otuschhoff/adbind/ad/internal/krbidentity"
-	"github.com/otuschhoff/adbind/ad/kerberos/keytab"
+	"github.com/otuschhoff/adkit/adtls"
+	"github.com/otuschhoff/adkit/internal/credential"
+	"github.com/otuschhoff/adkit/internal/keytabfile"
+	"github.com/otuschhoff/adkit/internal/krbidentity"
+	"github.com/otuschhoff/adkit/kerberos/keytab"
 	"github.com/otuschhoff/gokrb5/v9/credentials"
 	vendorkeytab "github.com/otuschhoff/gokrb5/v9/keytab"
 )

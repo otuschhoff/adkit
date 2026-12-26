@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/discovery"
+	"github.com/otuschhoff/adkit/discovery"
 )
 
 func TestResolveHosts(t *testing.T) {

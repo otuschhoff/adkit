@@ -1,0 +1,91 @@
+name: Offline Go Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      GOWORK: off
+      GOTOOLCHAIN: go1.26.12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.12'
+          cache: true
+          cache-dependency-path: |
+            go.sum
+            pki/go.sum
+            .custom-gcl.yml
+      - name: Download and verify dependencies (network)
+        run: |
+          go mod download
+          go mod tidy -diff
+          go mod verify
+          go -C pki mod download
+          go -C pki mod tidy -diff
+          go -C pki mod verify
+          make lint-tools
+      - name: Format, tidy, lint, build, test, vet, race, and shuffle (offline)
+        run: GOPROXY=off make check
+
+  windows-offline:
+    name: Windows offline (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      GOTOOLCHAIN: go1.26.12
+      GOWORK: off
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.12'
+          cache: true
+          cache-dependency-path: |
+            go.sum
+            pki/go.sum
+      - name: Download and verify dependencies
+        run: |
+          Remove-Item Env:GOROOT -ErrorAction SilentlyContinue
+          go mod download
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go mod tidy -diff
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go mod verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go -C pki mod download
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go -C pki mod tidy -diff
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go -C pki mod verify
+          exit $LASTEXITCODE
+      - name: Build, vet, and test
+        run: |
+          Remove-Item Env:GOROOT -ErrorAction SilentlyContinue
+          go build ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go vet ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go test -race -short -count=1 -timeout=120s ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go -C pki build ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go -C pki vet ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go -C pki test -race -short -count=1 -timeout=120s ./...
+          exit $LASTEXITCODE

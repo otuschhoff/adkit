@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 type fixtureResolver struct {

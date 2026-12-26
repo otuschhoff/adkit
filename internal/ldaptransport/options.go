@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 // Options supplies application-owned transport policy without introducing

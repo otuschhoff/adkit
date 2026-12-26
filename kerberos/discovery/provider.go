@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	locate "github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/observe"
+	locate "github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/observe"
 	"github.com/otuschhoff/gokrb5/v9/iana/errorcode"
 	"github.com/otuschhoff/gokrb5/v9/messages"
 )

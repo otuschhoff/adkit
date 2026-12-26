@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/kerberos"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/kerberos"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 type refusingResolver struct {

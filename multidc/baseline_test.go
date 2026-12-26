@@ -6,10 +6,10 @@ import (
 	"slices"
 	"testing"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/multidc"
-	"github.com/otuschhoff/adbind/ad/schema"
-	"github.com/otuschhoff/adbind/ad/secdesc"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/multidc"
+	"github.com/otuschhoff/adkit/schema"
+	"github.com/otuschhoff/adkit/secdesc"
 )
 
 func testBaselineEntry(dn, account, accountType string, id byte, sidText string, classes ...string) adldap.Entry {

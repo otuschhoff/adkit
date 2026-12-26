@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/otuschhoff/adbind/ad/internal/dnsname"
+	"github.com/otuschhoff/adkit/internal/dnsname"
 )
 
 // ErrHostDomainUnavailable indicates that the host is not domain-joined or has

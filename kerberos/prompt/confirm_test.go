@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/kerberos/prompt"
+	"github.com/otuschhoff/adkit/kerberos/prompt"
 )
 
 type fakeConfirmTerminal struct {

@@ -8,14 +8,14 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	dcerpc "github.com/otuschhoff/adbind/pki/internal/dcerpc"
-	uuid "github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	dcom "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom"
-	csra "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/csra"
-	icertadmind "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/csra/icertadmind/v0"
-	oaut "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/oaut"
-	dtyp "github.com/otuschhoff/adbind/pki/internal/msrpc/dtyp"
-	ndr "github.com/otuschhoff/adbind/pki/internal/ndr"
+	dcerpc "github.com/otuschhoff/adkit/pki/internal/dcerpc"
+	uuid "github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	dcom "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom"
+	csra "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/csra"
+	icertadmind "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/csra/icertadmind/v0"
+	oaut "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/oaut"
+	dtyp "github.com/otuschhoff/adkit/pki/internal/msrpc/dtyp"
+	ndr "github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 var (

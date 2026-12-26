@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/otuschhoff/adbind/ad/dns"
+	"github.com/otuschhoff/adkit/dns"
 )
 
 const (

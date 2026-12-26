@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/directory"
-	"github.com/otuschhoff/adbind/ad/kerberos"
-	kdcdiscovery "github.com/otuschhoff/adbind/ad/kerberos/discovery"
+	"github.com/otuschhoff/adkit/directory"
+	"github.com/otuschhoff/adkit/kerberos"
+	kdcdiscovery "github.com/otuschhoff/adkit/kerberos/discovery"
 )
 
 const (
@@ -78,7 +78,7 @@ type SessionOptions struct {
 	// responsible for zeroing their own slice after OpenSession returns.
 	Password []byte
 	// PasswordPrompt optionally prompts interactively for a principal and
-	// password (for example, wrapping github.com/otuschhoff/adbind/ad/kerberos/prompt.Password).
+	// password (for example, wrapping github.com/otuschhoff/adkit/kerberos/prompt.Password).
 	// OpenSession zeroes every password slice returned by PasswordPrompt.
 	PasswordPrompt func(ctx context.Context, attempt, maxAttempts int) (principal string, password []byte, err error)
 	// MaxPasswordAttempts bounds interactive password retries (default 3 when

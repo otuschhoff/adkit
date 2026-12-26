@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
+	"github.com/otuschhoff/adkit/adclient"
 )
 
 func TestPinnedInterruptedGenerationRetainsFinalAuthorizationCause(t *testing.T) {

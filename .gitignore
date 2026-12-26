@@ -13,9 +13,6 @@ dist/
 *.dll
 *.so
 *.dylib
-/adbind
-/strace-decode
-
 
 # Test binary, built with `go test -c`
 *.test
@@ -23,13 +20,11 @@ dist/
 # Output of the go coverage tool
 *.out
 coverage.html
-/query-bench.txt
-/query-deployment.json
-/identity-availability.json
 /lint-reports/
 
 # Go workspace file
 go.work
+go.work.sum
 
 # Dependency directories
 vendor/
@@ -42,29 +37,12 @@ vendor/
 # Log files
 *.log
 
-# Packet captures
-*.pcap
-
 # OS files
 .DS_Store
 Thumbs.db
 
 # Config with sensitive data
 *.keytab
-config.yaml
-!config.yaml.example
-
-*.sh
-*.py
-*.pcap
-test-config.yaml
-pass
-
 *.pprof
-log/*
-/test/*
 /.tmp-go-cache/*
 /.tmp-go-tmp/*
-*.strace
-shorten-rules
-/adctl

@@ -7,10 +7,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	"github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/kerberos"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/adclient"
+	"github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/kerberos"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 var _ interface {

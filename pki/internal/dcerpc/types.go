@@ -3,8 +3,8 @@ package dcerpc
 import (
 	"context"
 
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	"github.com/otuschhoff/adbind/pki/internal/ndr"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 // SyntaxID ...

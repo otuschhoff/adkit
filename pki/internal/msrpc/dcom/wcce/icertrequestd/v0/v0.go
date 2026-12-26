@@ -8,12 +8,12 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	dcerpc "github.com/otuschhoff/adbind/pki/internal/dcerpc"
-	uuid "github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	dcom "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom"
-	iunknown "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/iunknown/v0"
-	wcce "github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/wcce"
-	ndr "github.com/otuschhoff/adbind/pki/internal/ndr"
+	dcerpc "github.com/otuschhoff/adkit/pki/internal/dcerpc"
+	uuid "github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	dcom "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom"
+	iunknown "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/iunknown/v0"
+	wcce "github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/wcce"
+	ndr "github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 var (

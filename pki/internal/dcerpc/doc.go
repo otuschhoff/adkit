@@ -29,9 +29,9 @@
 //	import (
 //		"fmt"
 //
-//		"github.com/otuschhoff/adbind/pki/internal/dcerpc"
+//		"github.com/otuschhoff/adkit/pki/internal/dcerpc"
 //
-//		"github.com/otuschhoff/adbind/pki/internal/epm/epm/v3"
+//		"github.com/otuschhoff/adkit/pki/internal/epm/epm/v3"
 //	)
 //
 //	func main() {
@@ -139,7 +139,7 @@
 //
 // You can use the well_known endpoint mapper like following:
 //
-//	import "github.com/otuschhoff/adbind/pki/internal/well_known"
+//	import "github.com/otuschhoff/adkit/pki/internal/well_known"
 //
 //	// most of the well-known endpoints are SMB endpoints.
 //	// (note that SMB will perform significantly slower).
@@ -148,7 +148,7 @@
 // But most of the endpoints are dynamic, like DNSServer, DHCPServer, Eventlog TCP/IP endpoints.
 // To locate them Endpoint mapper must be used:
 //
-//	import "github.com/otuschhoff/adbind/pki/internal/epm/epm/v3"
+//	import "github.com/otuschhoff/adkit/pki/internal/epm/epm/v3"
 //
 //	// specify EPMv3 endpoint mapper, it will use well_known.EndpointMapper()
 //	// internally to determine it's own address, by you can also force
@@ -158,7 +158,7 @@
 //
 // # Error Handling
 //
-// The "github.com/otuschhoff/adbind/pki/internal/msrpc/erref" package contains the error handlers for
+// The "github.com/otuschhoff/adkit/pki/internal/msrpc/erref" package contains the error handlers for
 // the list of known errors. If you will import any of the packages inside it, any error
 // in `Return` will be automatically matched and converted to human-readable strings.
 //
@@ -167,7 +167,7 @@
 //	// key enumerate: query_info: dcerpc: invoke: /winreg/v1/BaseRegQueryInfoKey: response: decode packet: win32: RPC_X_BAD_STUB_DATA (0x000006f7): The stub received bad data.
 //	// go run examples/rrp.go # without error
 //	// key enumerate: query_info: dcerpc: invoke: /winreg/v1/BaseRegQueryInfoKey: response: decode packet: error: code: 0x000006f7
-//	import _ "github.com/otuschhoff/adbind/pki/internal/msrpc/erref/win32"
+//	import _ "github.com/otuschhoff/adkit/pki/internal/msrpc/erref/win32"
 //
 // # SMB Performance
 //

@@ -4,7 +4,7 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/addns"
+	"github.com/otuschhoff/adkit/addns"
 )
 
 func TestAdapterBorrowsNoIOOwner(t *testing.T) {

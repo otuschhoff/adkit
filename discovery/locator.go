@@ -14,13 +14,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/dnscache"
-	"github.com/otuschhoff/adbind/ad/internal/dnsclient"
-	"github.com/otuschhoff/adbind/ad/internal/dnsname"
-	"github.com/otuschhoff/adbind/ad/internal/dnswire"
-	"github.com/otuschhoff/adbind/ad/internal/flight"
-	"github.com/otuschhoff/adbind/ad/internal/route"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/internal/dnscache"
+	"github.com/otuschhoff/adkit/internal/dnsclient"
+	"github.com/otuschhoff/adkit/internal/dnsname"
+	"github.com/otuschhoff/adkit/internal/dnswire"
+	"github.com/otuschhoff/adkit/internal/flight"
+	"github.com/otuschhoff/adkit/internal/route"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 const siteProbeTimeout = time.Second

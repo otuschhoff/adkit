@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/kerberos/prompt"
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/kerberos/prompt"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 type fakePromptTerminal struct {

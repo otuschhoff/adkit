@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 // DialObserved instruments only numeric dials that actually start. The

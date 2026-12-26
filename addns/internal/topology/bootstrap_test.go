@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/dns"
+	"github.com/otuschhoff/adkit/dns"
 )
 
 func TestOSBootstrapIsLazyReReadAndQualified(t *testing.T) {

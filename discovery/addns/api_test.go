@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/addns"
-	dnsdiscovery "github.com/otuschhoff/adbind/ad/discovery/addns"
+	"github.com/otuschhoff/adkit/addns"
+	dnsdiscovery "github.com/otuschhoff/adkit/discovery/addns"
 )
 
 var (

@@ -15,7 +15,7 @@ import (
 
 	"golang.org/x/crypto/ocsp"
 
-	"github.com/otuschhoff/adbind/ad/internal/fileguard"
+	"github.com/otuschhoff/adkit/internal/fileguard"
 )
 
 const (

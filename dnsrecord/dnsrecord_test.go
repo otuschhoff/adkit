@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/dnsrecord"
+	"github.com/otuschhoff/adkit/dnsrecord"
 )
 
 func TestRecordRoundTripAllTypes(t *testing.T) {

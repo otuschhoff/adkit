@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/otuschhoff/adbind/ad/adtls"
+	"github.com/otuschhoff/adkit/adtls"
 )
 
 // ResolveFileCCacheFlag resolves an explicit CLI --ccache flag value (which

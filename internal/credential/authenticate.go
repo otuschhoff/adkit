@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/adtls"
+	"github.com/otuschhoff/adkit/adtls"
 	"github.com/otuschhoff/gokrb5/v9/client"
 	krbconfig "github.com/otuschhoff/gokrb5/v9/config"
 	"github.com/otuschhoff/gokrb5/v9/credentials"

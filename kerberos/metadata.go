@@ -4,8 +4,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/internal/credential"
-	"github.com/otuschhoff/adbind/ad/internal/sspi"
+	"github.com/otuschhoff/adkit/internal/credential"
+	"github.com/otuschhoff/adkit/internal/sspi"
 	"github.com/otuschhoff/gokrb5/v9/crypto"
 	"github.com/otuschhoff/gokrb5/v9/iana/etypeid"
 	"github.com/otuschhoff/gokrb5/v9/messages"

@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	transportconn "github.com/otuschhoff/adbind/ad/internal/conn"
+	transportconn "github.com/otuschhoff/adkit/internal/conn"
 )
 
 const (

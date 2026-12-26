@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
-	"github.com/otuschhoff/adbind/ad/secdesc"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
+	"github.com/otuschhoff/adkit/secdesc"
 )
 
 const maxMatrixPreallocHint = 64

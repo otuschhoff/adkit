@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/otuschhoff/adbind/ad/adtls"
-	"github.com/otuschhoff/adbind/ad/internal/testkdc"
-	"github.com/otuschhoff/adbind/ad/internal/testpki"
+	"github.com/otuschhoff/adkit/adtls"
+	"github.com/otuschhoff/adkit/internal/testkdc"
+	"github.com/otuschhoff/adkit/internal/testpki"
 	"github.com/otuschhoff/gokrb5/v9/iana/errorcode"
 	"github.com/otuschhoff/gokrb5/v9/iana/patype"
 	"github.com/otuschhoff/gokrb5/v9/messages"

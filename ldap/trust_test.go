@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/internal/testldap"
-	"github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/internal/testldap"
+	"github.com/otuschhoff/adkit/ldap"
 )
 
 func TestTrustDiagnosticsPreserveSnapshot(t *testing.T) {

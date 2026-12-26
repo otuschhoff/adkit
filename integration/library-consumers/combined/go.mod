@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/go-asn1-ber/asn1-ber v1.5.8
-	github.com/otuschhoff/adbind/ad v0.0.0
+	github.com/otuschhoff/adkit v0.0.0
 	github.com/otuschhoff/ldap/v3 v3.5.1
 )
 
@@ -15,4 +15,4 @@ require (
 	golang.org/x/sys v0.51.0 // indirect
 )
 
-replace github.com/otuschhoff/adbind/ad => ../../../ad
+replace github.com/otuschhoff/adkit => ../../..

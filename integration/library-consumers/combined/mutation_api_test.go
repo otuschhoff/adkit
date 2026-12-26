@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/adclient"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 var _ interface {

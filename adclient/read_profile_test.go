@@ -12,8 +12,8 @@ import (
 
 	ber "github.com/go-asn1-ber/asn1-ber"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/adclient"
+	adldap "github.com/otuschhoff/adkit/ldap"
 	"github.com/otuschhoff/ldap/v3"
 )
 

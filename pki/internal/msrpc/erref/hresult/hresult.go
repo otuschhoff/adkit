@@ -5,7 +5,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/otuschhoff/adbind/pki/internal/dcerpc/errors"
+	"github.com/otuschhoff/adkit/pki/internal/dcerpc/errors"
 )
 
 func init() {

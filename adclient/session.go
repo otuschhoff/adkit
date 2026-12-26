@@ -4,8 +4,8 @@ import (
 	"net"
 	"strconv"
 
-	"github.com/otuschhoff/adbind/ad/discovery"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/discovery"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 const (

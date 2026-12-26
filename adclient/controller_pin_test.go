@@ -6,10 +6,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/adclient"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
-	"github.com/otuschhoff/adbind/ad/schema"
-	"github.com/otuschhoff/adbind/ad/secdesc"
+	"github.com/otuschhoff/adkit/adclient"
+	adldap "github.com/otuschhoff/adkit/ldap"
+	"github.com/otuschhoff/adkit/schema"
+	"github.com/otuschhoff/adkit/secdesc"
 )
 
 type fakePinClient struct {

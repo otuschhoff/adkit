@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/otuschhoff/adbind/ad/internal/ldapread"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/internal/ldapread"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 type (

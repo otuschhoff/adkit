@@ -1,6 +1,6 @@
 package dcom
 
-import "github.com/otuschhoff/adbind/pki/internal/ndr"
+import "github.com/otuschhoff/adkit/pki/internal/ndr"
 
 var ObjectReferenceCustomSignature = "MEOW"
 

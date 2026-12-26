@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/netip"
 
-	"github.com/otuschhoff/adbind/ad/addns"
+	"github.com/otuschhoff/adkit/addns"
 )
 
 func ExampleNew() {

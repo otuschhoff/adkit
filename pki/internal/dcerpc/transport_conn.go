@@ -7,7 +7,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/otuschhoff/adbind/pki/internal/ndr"
+	"github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 var (

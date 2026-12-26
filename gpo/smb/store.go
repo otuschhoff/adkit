@@ -19,8 +19,8 @@ import (
 
 	smb2 "github.com/oiweiwei/go-smb2.fork"
 
-	"github.com/otuschhoff/adbind/ad/gpo"
-	"github.com/otuschhoff/adbind/ad/kerberos"
+	"github.com/otuschhoff/adkit/gpo"
+	"github.com/otuschhoff/adkit/kerberos"
 	krbclient "github.com/otuschhoff/gokrb5/v9/client"
 )
 

@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/addns"
-	"github.com/otuschhoff/adbind/ad/discovery"
-	"github.com/otuschhoff/adbind/ad/dns"
-	"github.com/otuschhoff/adbind/ad/kerberos"
+	"github.com/otuschhoff/adkit/addns"
+	"github.com/otuschhoff/adkit/discovery"
+	"github.com/otuschhoff/adkit/dns"
+	"github.com/otuschhoff/adkit/kerberos"
 	"github.com/otuschhoff/ldap/v3"
 )
 

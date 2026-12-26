@@ -7,7 +7,7 @@ import (
 	"net"
 	"net/url"
 
-	transport "github.com/otuschhoff/adbind/ad/internal/ldaptransport"
+	transport "github.com/otuschhoff/adkit/internal/ldaptransport"
 	ldapwire "github.com/otuschhoff/ldap/v3"
 )
 

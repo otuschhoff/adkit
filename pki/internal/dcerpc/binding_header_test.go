@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
-	"github.com/otuschhoff/adbind/pki/internal/ndr"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 func TestProtocolSequenceAndStringBinding(t *testing.T) {

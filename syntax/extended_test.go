@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/syntax"
+	"github.com/otuschhoff/adkit/syntax"
 )
 
 func TestExtendedFormattersAndFormatRawBytes(t *testing.T) {

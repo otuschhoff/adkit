@@ -12,7 +12,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
 )
 
 var (
@@ -92,7 +92,7 @@ func main() {
 	p("package", pkg)
 	p()
 	p("import", "(")
-	p(fmt.Sprintf("%q", "github.com/otuschhoff/adbind/pki/internal/midl/uuid"))
+	p(fmt.Sprintf("%q", "github.com/otuschhoff/adkit/pki/internal/midl/uuid"))
 	p(")")
 	p()
 	p("var", "(")

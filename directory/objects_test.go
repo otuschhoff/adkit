@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 type objectFinder struct {

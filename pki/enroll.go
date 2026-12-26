@@ -19,7 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/otuschhoff/adbind/ad/hostinfo"
+	"github.com/otuschhoff/adkit/hostinfo"
 )
 
 const (

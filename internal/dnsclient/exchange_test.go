@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/otuschhoff/adbind/ad/observe"
+	"github.com/otuschhoff/adkit/observe"
 )
 
 func TestLegacyDNSExchangeAttributesAliasWireRequestsButNotCacheHits(t *testing.T) {

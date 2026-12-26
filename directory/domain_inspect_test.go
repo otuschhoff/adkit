@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/directory"
-	adldap "github.com/otuschhoff/adbind/ad/ldap"
+	"github.com/otuschhoff/adkit/directory"
+	adldap "github.com/otuschhoff/adkit/ldap"
 )
 
 func TestFormatFunctionalLevel(t *testing.T) {

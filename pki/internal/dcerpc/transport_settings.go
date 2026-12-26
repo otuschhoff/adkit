@@ -8,7 +8,7 @@ import (
 
 	"github.com/oiweiwei/go-smb2.fork"
 
-	"github.com/otuschhoff/adbind/pki/internal/ndr"
+	"github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 // The Endpoint Mapper interface maps the given syntax identifier
@@ -134,13 +134,13 @@ func WithDNSResolver(resolver DNSResolver) ConnectOption {
 //
 // There are two interface implementation, first is EPM service:
 //
-//	import "github.com/otuschhoff/adbind/pki/internal/msrpc/epm/epm/v3"
+//	import "github.com/otuschhoff/adkit/pki/internal/msrpc/epm/epm/v3"
 //
 //	conn, err := dcerpc.Dial(ctx, "contoso.net", epm.EndpointMapper(ctx, "contoso.net", dcerpc.WithSign()))
 //
 // Second is well-known endpoints:
 //
-//	import "github.com/otuschhoff/adbind/pki/internal/msrpc/well_known"
+//	import "github.com/otuschhoff/adkit/pki/internal/msrpc/well_known"
 //
 //	conn, err := dcerpc.Dial(ctx, "contoso.net", well_known.EndpointMapper())
 func WithEndpointMapper(m EndpointMapper) ConnectOption {

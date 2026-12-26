@@ -14,7 +14,7 @@ import (
 
 	xunicode "golang.org/x/text/encoding/unicode"
 
-	"github.com/otuschhoff/adbind/pki/internal/msrpc/dcom/wcce"
+	"github.com/otuschhoff/adkit/pki/internal/msrpc/dcom/wcce"
 )
 
 const (

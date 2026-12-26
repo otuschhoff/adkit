@@ -3,7 +3,7 @@ package dcerpc
 import (
 	"sync/atomic"
 
-	"github.com/otuschhoff/adbind/pki/internal/ndr"
+	"github.com/otuschhoff/adkit/pki/internal/ndr"
 )
 
 // The Presentation represents the data presentation

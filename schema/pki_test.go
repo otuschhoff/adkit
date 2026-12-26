@@ -3,7 +3,7 @@ package schema_test
 import (
 	"testing"
 
-	"github.com/otuschhoff/adbind/ad/schema"
+	"github.com/otuschhoff/adkit/schema"
 )
 
 func TestPKIEnrollmentServiceWireNames(t *testing.T) {

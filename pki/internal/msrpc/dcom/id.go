@@ -1,7 +1,7 @@
 package dcom
 
 import (
-	"github.com/otuschhoff/adbind/pki/internal/midl/uuid"
+	"github.com/otuschhoff/adkit/pki/internal/midl/uuid"
 )
 
 func (o *IPID) MarshalJSON() ([]byte, error) { return o.GUID().MarshalJSON() }
