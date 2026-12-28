@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"runtime"
 	"strings"
 
@@ -27,16 +28,29 @@ const (
 // CredentialConfig holds plain CLI-supplied Kerberos credential settings.
 // Source accepts ""/"auto", "keytab", "pkinit", "ccache", "sspi", or "password".
 type CredentialConfig struct {
-	Source        string
-	Keytab        string
-	CCache        string
-	PKINITCert    string
-	PKINITKey     string
-	PKINITCA      string
-	Password      string
-	Principal     string
-	Realm         string
-	AllowFallback bool
+	Source               string
+	Keytab               string
+	CCache               string
+	PKINITCert           string
+	PKINITKey            string
+	PKINITCA             string
+	Password             string
+	Principal            string
+	Realm                string
+	AllowFallback        bool
+	InferKeytabPrincipal bool
+}
+
+// ResolveEnvKeytab returns the first non-empty Kerberos client keytab path
+// configured in KRB5_CLIENT_KTNAME or KRB5_KTNAME (trimmed), or "" if neither
+// is set. It is opt-in and performs no filesystem I/O.
+func ResolveEnvKeytab() string {
+	for _, key := range []string{"KRB5_CLIENT_KTNAME", "KRB5_KTNAME"} {
+		if val := strings.TrimSpace(os.Getenv(key)); val != "" {
+			return val
+		}
+	}
+	return ""
 }
 
 // Validate enforces mutual-exclusivity and paired-flag rules for c.
@@ -130,6 +144,17 @@ func (c CredentialConfig) buildForGOOS(goos string) (kerberos.Options, error) {
 	}
 	switch selected {
 	case sourceKeytab:
+		if c.InferKeytabPrincipal {
+			acct, ktErr := keytab.InspectAndSelectAccount(c.Keytab, c.Principal, realm)
+			if ktErr != nil {
+				return kerberos.Options{}, fmt.Errorf("select keytab account principal: %w", ktErr)
+			}
+			opts.Source = kerberos.SourceKeytab
+			opts.Keytab = acct.Path
+			opts.Principal = acct.Principal
+			opts.Realm = acct.Realm
+			return opts, nil
+		}
 		absKeytab, absErr := keytab.ResolvePath(c.Keytab)
 		if absErr != nil {
 			return kerberos.Options{}, fmt.Errorf("resolve keytab path: %w", absErr)

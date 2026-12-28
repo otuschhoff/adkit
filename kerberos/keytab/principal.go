@@ -94,6 +94,47 @@ func SelectAccountPrincipal(entries []EntryMetadata, explicit, realm string) (Se
 	return keytabfile.SelectAccountPrincipal(entries, explicit, realm) //nolint:wrapcheck // Preserve the original selection error.
 }
 
+// AccountKeytab holds the normalized absolute keytab path and the selected
+// single-component user, service, or machine account principal and realm.
+type AccountKeytab struct {
+	Path      string
+	Principal string
+	Realm     string
+	Source    string
+}
+
+// InspectAndSelectAccount normalizes rawPath (stripping optional "FILE:" or
+// "WRFILE:" prefixes via [ResolvePath]), inspects the private keytab via
+// [Inspect], and selects a single-component account principal with usable AES
+// keys via [SelectAccountPrincipal]. When realm is omitted, it is inferred from
+// explicit ("user@REALM") or a unique realm in the keytab.
+func InspectAndSelectAccount(rawPath, explicit, realm string) (AccountKeytab, error) {
+	absPath, err := ResolvePath(rawPath)
+	if err != nil {
+		return AccountKeytab{}, err
+	}
+	entries, err := Inspect(absPath)
+	if err != nil {
+		return AccountKeytab{}, fmt.Errorf("inspect keytab %q: %w", absPath, err)
+	}
+	sel, err := SelectAccountPrincipal(entries, explicit, realm)
+	if err != nil {
+		return AccountKeytab{}, fmt.Errorf("select account principal from %q: %w", absPath, err)
+	}
+	resolvedRealm := strings.ToUpper(strings.TrimSpace(realm))
+	if resolvedRealm == "" {
+		if _, rlm, ok := strings.Cut(sel.Principal, "@"); ok {
+			resolvedRealm = strings.ToUpper(strings.TrimSpace(rlm))
+		}
+	}
+	return AccountKeytab{
+		Path:      absPath,
+		Principal: sel.Principal,
+		Realm:     resolvedRealm,
+		Source:    sel.Source,
+	}, nil
+}
+
 // ResolvePath normalizes a keytab path (optionally prefixed with "FILE:" or
 // "WRFILE:") to a clean absolute filesystem path. Unsupported Kerberos keytab
 // schemes (such as "MEMORY:" or "KCM:"), empty paths, and NUL bytes are

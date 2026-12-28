@@ -4,8 +4,10 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/otuschhoff/adkit/kerberos/keytab"
+	krbkeytab "github.com/otuschhoff/gokrb5/v9/keytab"
 )
 
 func TestAccountPrincipals(t *testing.T) {
@@ -106,5 +108,46 @@ func TestSelectAccountPrincipalAndResolvePath(t *testing.T) {
 		if _, badErr := keytab.ResolvePath(bad); badErr == nil {
 			t.Fatalf("ResolvePath(%q) succeeded unexpectedly", bad)
 		}
+	}
+}
+
+func TestInspectAndSelectAccount(t *testing.T) {
+	t.Parallel()
+
+	ktPath := filepath.Join(t.TempDir(), "svc.keytab")
+	writePrivateKeytabFixture(t, ktPath, "svc_app", "CORP.EXAMPLE.TEST")
+
+	// 1. FILE: prefix with omitted principal & realm infers both from unique account entry.
+	acct, err := keytab.InspectAndSelectAccount("FILE:"+ktPath, "", "")
+	if err != nil {
+		t.Fatalf("InspectAndSelectAccount(inferred): %v", err)
+	}
+	if acct.Path != ktPath || acct.Principal != "svc_app@CORP.EXAMPLE.TEST" || acct.Realm != "CORP.EXAMPLE.TEST" || acct.Source != "keytab_account" {
+		t.Fatalf("unexpected AccountKeytab: %+v", acct)
+	}
+
+	// 2. Explicit short name qualifies with inferred realm.
+	acct2, err := keytab.InspectAndSelectAccount(ktPath, "svc_app", "")
+	if err != nil || acct2.Principal != "svc_app@CORP.EXAMPLE.TEST" || acct2.Source != "explicit" {
+		t.Fatalf("InspectAndSelectAccount(short): (%+v, %v)", acct2, err)
+	}
+
+	// 3. Missing file or unsupported scheme fails closed.
+	if _, missErr := keytab.InspectAndSelectAccount(filepath.Join(t.TempDir(), "missing.keytab"), "", ""); missErr == nil {
+		t.Fatal("expected missing keytab error")
+	}
+	if _, schemeErr := keytab.InspectAndSelectAccount("MEMORY:kt", "", ""); schemeErr == nil {
+		t.Fatal("expected unsupported scheme error")
+	}
+}
+
+func writePrivateKeytabFixture(t *testing.T, path, principal, realm string) {
+	t.Helper()
+	kt := krbkeytab.New()
+	if err := kt.AddEntry(principal, realm, []byte("SyntheticKeytabPass!"), time.Now(), 1, 18); err != nil {
+		t.Fatalf("AddEntry: %v", err)
+	}
+	if err := kt.WriteFile(path); err != nil {
+		t.Fatalf("WriteFile: %v", err)
 	}
 }
