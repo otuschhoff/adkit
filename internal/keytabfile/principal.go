@@ -151,6 +151,78 @@ func AccountPrincipals(entries []EntryMetadata, realm string) ([]string, error) 
 	return principals, nil
 }
 
+// SelectAccountPrincipal chooses a single-component user, service, or machine
+// account principal with usable AES keys from entries. When realm is empty, it
+// is inferred from explicit ("user@REALM") or from a unique realm present in
+// entries (failing closed if entries span multiple realms). When explicit is a
+// bare short name without '@', it is qualified with the resolved realm. When
+// explicit is empty, a unique single-component account in realm is selected.
+func SelectAccountPrincipal(entries []EntryMetadata, explicit, realm string) (Selection, error) {
+	explicit = strings.TrimSpace(explicit)
+	realm = strings.ToUpper(strings.TrimSpace(realm))
+	if realm == "" {
+		inferred, err := inferUniqueRealm(entries, explicit)
+		if err != nil {
+			return Selection{}, err
+		}
+		realm = inferred
+	}
+	if !validPrincipalToken(realm) {
+		return Selection{}, errors.New("account principal selection requires a valid realm")
+	}
+	if explicit != "" {
+		candidate := explicit
+		if !strings.Contains(candidate, "@") {
+			candidate = candidate + "@" + realm
+		}
+		components, err := ParsePrincipal(candidate, realm)
+		if err != nil {
+			return Selection{}, err
+		}
+		return selectIdentity(entries, components, realm, Selection{Source: "explicit"})
+	}
+	principals, err := AccountPrincipals(entries, realm)
+	if err != nil {
+		return Selection{}, err
+	}
+	if len(principals) != 1 {
+		return Selection{}, errors.New("keytab has ambiguous account principals; configure kerberos.principal")
+	}
+	components, err := ParsePrincipal(principals[0], realm)
+	if err != nil {
+		return Selection{}, err
+	}
+	return selectIdentity(entries, components, realm, Selection{Source: "keytab_account"})
+}
+
+func inferUniqueRealm(entries []EntryMetadata, explicit string) (string, error) {
+	if _, explicitRealm, ok := strings.Cut(explicit, "@"); ok {
+		rlm := strings.ToUpper(strings.TrimSpace(explicitRealm))
+		if !validPrincipalToken(rlm) {
+			return "", errors.New("kerberos.principal has an invalid realm")
+		}
+		return rlm, nil
+	}
+	var unique string
+	for _, entry := range entries {
+		rlm := strings.ToUpper(strings.TrimSpace(entry.Realm))
+		if rlm == "" {
+			continue
+		}
+		if unique == "" {
+			unique = rlm
+			continue
+		}
+		if unique != rlm {
+			return "", errors.New("keytab contains multiple realms; configure kerberos.realm")
+		}
+	}
+	if unique == "" {
+		return "", errors.New("keytab contains no realm; configure kerberos.realm")
+	}
+	return unique, nil
+}
+
 func validPrincipalToken(value string) bool {
 	return value != "" && !strings.ContainsAny(value, invalidPrincipalTokenChars) && !hasWhitespace(value)
 }

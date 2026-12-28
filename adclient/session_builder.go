@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -25,7 +26,8 @@ type SessionAuthSource string
 
 const (
 	// SessionAuthAuto tries keytab (when configured), then FILE ccache, then
-	// password / interactive prompt (when configured).
+	// password / interactive prompt (when configured), or Windows native SSPI
+	// on Windows when no password/prompt is configured.
 	SessionAuthAuto SessionAuthSource = "auto"
 	// SessionAuthKeytab requires keytab authentication.
 	SessionAuthKeytab SessionAuthSource = "keytab"
@@ -34,6 +36,8 @@ const (
 	// SessionAuthPassword requires password (static or interactive prompt)
 	// authentication.
 	SessionAuthPassword SessionAuthSource = "password"
+	// SessionAuthSSPI requires native Windows SSPI Kerberos authentication.
+	SessionAuthSSPI SessionAuthSource = "sspi"
 )
 
 // SessionAttempt records one authentication source attempt and its redacted
@@ -330,7 +334,7 @@ func normalizeSessionAuthSource(src SessionAuthSource) (SessionAuthSource, error
 	switch src {
 	case "", SessionAuthAuto:
 		return SessionAuthAuto, nil
-	case SessionAuthKeytab, SessionAuthCCache, SessionAuthPassword:
+	case SessionAuthKeytab, SessionAuthCCache, SessionAuthPassword, SessionAuthSSPI:
 		return src, nil
 	default:
 		return "", fmt.Errorf("unsupported session auth source %q", src)
@@ -394,6 +398,8 @@ func acquireSessionCredentials(
 		return acquireExplicitSource(ctx, owner, realm, kdcProvider, SessionAuthKeytab, opts)
 	case SessionAuthCCache:
 		return acquireExplicitSource(ctx, owner, realm, kdcProvider, SessionAuthCCache, opts)
+	case SessionAuthSSPI:
+		return acquireExplicitSource(ctx, owner, realm, kdcProvider, SessionAuthSSPI, opts)
 	case SessionAuthPassword:
 		return acquirePasswordSource(ctx, owner, realm, kdcProvider, opts, nil)
 	case SessionAuthAuto:
@@ -412,7 +418,7 @@ func acquireAutoSource(
 ) (*acquiredSessionCreds, error) {
 	var attempts []SessionAttempt
 	if strings.TrimSpace(opts.KeytabPath) != "" {
-		res, err := tryAcquireKeytabOrCCache(ctx, owner, realm, kdcProvider, SessionAuthKeytab, opts)
+		res, err := tryAcquireDirectSource(ctx, owner, realm, kdcProvider, SessionAuthKeytab, opts)
 		attempts = append(attempts, SessionAttempt{Source: SessionAuthKeytab, Err: err})
 		if err == nil {
 			res.attempts = attempts
@@ -422,7 +428,7 @@ func acquireAutoSource(
 			return nil, ctx.Err() //nolint:wrapcheck // Preserve caller context cancellation.
 		}
 	}
-	res, err := tryAcquireKeytabOrCCache(ctx, owner, realm, kdcProvider, SessionAuthCCache, opts)
+	res, err := tryAcquireDirectSource(ctx, owner, realm, kdcProvider, SessionAuthCCache, opts)
 	attempts = append(attempts, SessionAttempt{Source: SessionAuthCCache, Err: err})
 	if err == nil {
 		res.attempts = attempts
@@ -433,6 +439,17 @@ func acquireAutoSource(
 	}
 	if len(opts.Password) > 0 || opts.PasswordPrompt != nil {
 		return acquirePasswordSource(ctx, owner, realm, kdcProvider, opts, attempts)
+	}
+	if runtime.GOOS == "windows" {
+		sspiRes, sspiErr := tryAcquireDirectSource(ctx, owner, realm, kdcProvider, SessionAuthSSPI, opts)
+		attempts = append(attempts, SessionAttempt{Source: SessionAuthSSPI, Err: sspiErr})
+		if sspiErr == nil {
+			sspiRes.attempts = attempts
+			return sspiRes, nil
+		}
+		if ctx.Err() != nil {
+			return nil, ctx.Err() //nolint:wrapcheck // Preserve caller context cancellation.
+		}
 	}
 	return nil, formatSessionAuthFailure(attempts)
 }
@@ -445,7 +462,7 @@ func acquireExplicitSource(
 	source SessionAuthSource,
 	opts SessionOptions,
 ) (*acquiredSessionCreds, error) {
-	res, err := tryAcquireKeytabOrCCache(ctx, owner, realm, kdcProvider, source, opts)
+	res, err := tryAcquireDirectSource(ctx, owner, realm, kdcProvider, source, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -466,7 +483,7 @@ func sessionKDCDialContext(owner *Client, opts SessionOptions) func(context.Cont
 	return nil
 }
 
-func tryAcquireKeytabOrCCache(
+func tryAcquireDirectSource(
 	ctx context.Context,
 	owner *Client,
 	realm string,
@@ -491,6 +508,8 @@ func tryAcquireKeytabOrCCache(
 	case SessionAuthCCache:
 		kopts.Source = kerberos.SourceCCache
 		kopts.CCache = opts.CCachePath
+	case SessionAuthSSPI:
+		kopts.Source = kerberos.SourceSSPI
 	case SessionAuthAuto, SessionAuthPassword:
 		return nil, fmt.Errorf("unexpected credential source %q", source)
 	default:

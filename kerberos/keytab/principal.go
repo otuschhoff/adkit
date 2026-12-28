@@ -4,6 +4,8 @@ package keytab
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/otuschhoff/adkit/internal/keytabfile"
@@ -82,4 +84,63 @@ func InspectAccountPrincipals(path, realm string) ([]string, int, error) {
 		return nil, len(entries), fmt.Errorf("select keytab account principals: %w", err)
 	}
 	return principals, len(entries), nil
+}
+
+// SelectAccountPrincipal chooses a single-component user, service, or machine
+// account principal with usable AES keys from entries. When realm is empty, it
+// is inferred from explicit ("user@REALM") or a unique realm in entries. Bare
+// short names in explicit are qualified with the resolved realm.
+func SelectAccountPrincipal(entries []EntryMetadata, explicit, realm string) (Selection, error) {
+	return keytabfile.SelectAccountPrincipal(entries, explicit, realm) //nolint:wrapcheck // Preserve the original selection error.
+}
+
+// ResolvePath normalizes a keytab path (optionally prefixed with "FILE:" or
+// "WRFILE:") to a clean absolute filesystem path. Unsupported Kerberos keytab
+// schemes (such as "MEMORY:" or "KCM:"), empty paths, and NUL bytes are
+// rejected fail-closed.
+func ResolvePath(raw string) (string, error) {
+	return resolvePathForOS(raw, runtime.GOOS == "windows")
+}
+
+func resolvePathForOS(raw string, windowsPaths bool) (string, error) {
+	if strings.ContainsRune(raw, 0) {
+		return "", errors.New("keytab path must not contain NUL bytes")
+	}
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", errors.New("keytab path is required")
+	}
+	path, err := stripKeytabScheme(trimmed, windowsPaths)
+	if err != nil {
+		return "", err
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", fmt.Errorf("resolve keytab path: %w", err)
+	}
+	return abs, nil
+}
+
+func stripKeytabScheme(trimmed string, windowsPaths bool) (string, error) {
+	colon := strings.IndexByte(trimmed, ':')
+	if colon < 0 {
+		return trimmed, nil
+	}
+	// Preserve Windows drive-letter paths such as C:\path\to\svc.keytab.
+	if windowsPaths && colon == 1 && isASCIIAlpha(trimmed[0]) {
+		return trimmed, nil
+	}
+	scheme := strings.ToUpper(trimmed[:colon])
+	if scheme != "FILE" && scheme != "WRFILE" {
+		return "", fmt.Errorf("unsupported keytab scheme %q", trimmed[:colon])
+	}
+	rest := strings.TrimSpace(trimmed[colon+1:])
+	if rest == "" {
+		return "", errors.New("keytab path is empty after FILE: prefix")
+	}
+	return rest, nil
+}
+
+func isASCIIAlpha(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
 }

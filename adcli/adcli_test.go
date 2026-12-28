@@ -154,6 +154,37 @@ func TestCredentialConfigBuildAndFallbackAttempts(t *testing.T) {
 	if len(winAttempts) != 4 || winAttempts[3].Source != sourceSSPI || winAttempts[3].Keytab != "" || winAttempts[3].CCache != "" {
 		t.Fatalf("unexpected windows fallback attempts: %+v", winAttempts)
 	}
+
+	// FILE: keytab prefix is normalized cleanly.
+	fileKtOpts, err := (CredentialConfig{
+		Source:    "keytab",
+		Keytab:    "FILE:svc.keytab",
+		Principal: "svc",
+		Realm:     "EXAMPLE.TEST",
+	}).Build()
+	if err != nil || fileKtOpts.Source != kerberos.SourceKeytab || !filepath.IsAbs(fileKtOpts.Keytab) || filepath.Base(fileKtOpts.Keytab) != "svc.keytab" {
+		t.Fatalf("unexpected FILE: keytab opts: (%+v, %v)", fileKtOpts, err)
+	}
+
+	// Password source validates exclusivity and builds SourcePassword.
+	pwOpts, err := (CredentialConfig{
+		Source:    "password",
+		Principal: "svc",
+		Password:  "secret",
+		Realm:     "example.test",
+	}).Build()
+	if err != nil || pwOpts.Source != kerberos.SourcePassword || pwOpts.Principal != "svc@EXAMPLE.TEST" || pwOpts.Password != "secret" {
+		t.Fatalf("unexpected password opts: (%+v, %v)", pwOpts, err)
+	}
+	if _, err := (CredentialConfig{Source: "password", Principal: "svc", Realm: "EXAMPLE.TEST"}).Build(); err == nil {
+		t.Fatal("expected password source without Password to fail")
+	}
+	if _, err := (CredentialConfig{Source: "password", Password: "secret", Realm: "EXAMPLE.TEST"}).Build(); err == nil {
+		t.Fatal("expected password source without Principal to fail")
+	}
+	if err := (CredentialConfig{Source: "password", Password: "secret", Keytab: "svc.keytab"}).Validate(); err == nil {
+		t.Fatal("expected password+keytab conflict to fail Validate")
+	}
 }
 
 func TestClientConfigBuild(t *testing.T) {

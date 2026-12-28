@@ -7,6 +7,7 @@ import (
 	"net"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -335,5 +336,18 @@ func TestOpenSessionAutoFallbackPasswordRetriesPersistAndClose(t *testing.T) {
 	}
 	if !bytes.Equal(panicSecret, make([]byte, len(panicSecret))) {
 		t.Fatalf("interactive secret was not zeroed on KDC panic: %q", string(panicSecret))
+	}
+
+	// SessionAuthSSPI is a recognized source (fails with SSPI unavailability on non-Windows, not unsupported-source).
+	if runtime.GOOS != "windows" {
+		_, sspiErr := adclient.OpenSession(t.Context(), adclient.SessionOptions{
+			Owner:         owner,
+			AuthSource:    adclient.SessionAuthSSPI,
+			ExpectedRealm: "EXAMPLE.TEST",
+			KDCProvider:   kdcProvider,
+		})
+		if sspiErr == nil || strings.Contains(sspiErr.Error(), "unsupported session auth source") {
+			t.Fatalf("unexpected SessionAuthSSPI error on %s: %v", runtime.GOOS, sspiErr)
+		}
 	}
 }

@@ -21,6 +21,20 @@ const (
 	AttrUIDNumber = "uidNumber"
 	// AttrGIDNumber names the RFC 2307 POSIX group identifier attribute.
 	AttrGIDNumber = "gidNumber"
+	// AttrMail names the primary RFC 822 email address attribute.
+	AttrMail = "mail"
+	// AttrUserPrincipalName names the account's UPN logon name attribute.
+	AttrUserPrincipalName = "userPrincipalName"
+	// AttrProxyAddresses names the multi-valued proxy email addresses attribute.
+	AttrProxyAddresses = "proxyAddresses"
+	// AttrGivenName names the user's first/given name attribute.
+	AttrGivenName = "givenName"
+	// AttrSurname names the user's family/last name attribute.
+	AttrSurname = "sn"
+	// AttrEmployeeNumber names the directory employeeNumber attribute.
+	AttrEmployeeNumber = "employeeNumber"
+	// AttrEmployeeID names the directory employeeID attribute.
+	AttrEmployeeID = "employeeID"
 )
 
 // IsLinkAttribute reports whether name is a well-known Active Directory

@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"runtime"
 	"strings"
 
@@ -21,11 +20,12 @@ const (
 	sourcePKINIT        = "pkinit"
 	sourceCCache        = "ccache"
 	sourceSSPI          = "sspi"
+	sourcePassword      = "password"
 	maxFallbackAttempts = 4
 )
 
 // CredentialConfig holds plain CLI-supplied Kerberos credential settings.
-// Source accepts ""/"auto", "keytab", "pkinit", "ccache", or "sspi".
+// Source accepts ""/"auto", "keytab", "pkinit", "ccache", "sspi", or "password".
 type CredentialConfig struct {
 	Source        string
 	Keytab        string
@@ -33,6 +33,7 @@ type CredentialConfig struct {
 	PKINITCert    string
 	PKINITKey     string
 	PKINITCA      string
+	Password      string
 	Principal     string
 	Realm         string
 	AllowFallback bool
@@ -49,6 +50,7 @@ func (c CredentialConfig) Validate() error {
 	hasKey := strings.TrimSpace(c.PKINITKey) != ""
 	hasPKINITCA := strings.TrimSpace(c.PKINITCA) != ""
 	hasCCache := strings.TrimSpace(c.CCache) != ""
+	hasPassword := c.Password != ""
 
 	if hasCert != hasKey {
 		return errors.New("PKINIT requires both PKINITCert and PKINITKey")
@@ -57,29 +59,33 @@ func (c CredentialConfig) Validate() error {
 	if hasPKINITCA && !hasPKINIT {
 		return errors.New("PKINITCA requires both PKINITCert and PKINITKey")
 	}
-	return validateSourceFlags(src, hasKeytab, hasPKINIT, hasCCache, c.AllowFallback)
+	return validateSourceFlags(src, hasKeytab, hasPKINIT, hasCCache, hasPassword, c.AllowFallback)
 }
 
-func validateSourceFlags(src string, hasKeytab, hasPKINIT, hasCCache, allowFallback bool) error {
+func validateSourceFlags(src string, hasKeytab, hasPKINIT, hasCCache, hasPassword, allowFallback bool) error {
 	switch src {
 	case sourceKeytab:
-		return validateExclusiveSource(hasKeytab, hasPKINIT || hasCCache,
+		return validateExclusiveSource(hasKeytab, hasPKINIT || hasCCache || hasPassword,
 			"credential source \"keytab\" requires Keytab path",
-			"credential source \"keytab\" cannot be combined with PKINIT or CCache flags")
+			"credential source \"keytab\" cannot be combined with PKINIT, CCache, or Password flags")
 	case sourcePKINIT:
-		return validateExclusiveSource(hasPKINIT, hasKeytab || hasCCache,
+		return validateExclusiveSource(hasPKINIT, hasKeytab || hasCCache || hasPassword,
 			"credential source \"pkinit\" requires PKINITCert and PKINITKey",
-			"credential source \"pkinit\" cannot be combined with Keytab or CCache flags")
+			"credential source \"pkinit\" cannot be combined with Keytab, CCache, or Password flags")
 	case sourceCCache:
-		if hasKeytab || hasPKINIT {
-			return errors.New("credential source \"ccache\" cannot be combined with Keytab or PKINIT flags")
+		if hasKeytab || hasPKINIT || hasPassword {
+			return errors.New("credential source \"ccache\" cannot be combined with Keytab, PKINIT, or Password flags")
 		}
 	case sourceSSPI:
-		if hasKeytab || hasPKINIT || hasCCache {
-			return errors.New("credential source \"sspi\" cannot be combined with Keytab, PKINIT, or CCache flags")
+		if hasKeytab || hasPKINIT || hasCCache || hasPassword {
+			return errors.New("credential source \"sspi\" cannot be combined with Keytab, PKINIT, CCache, or Password flags")
 		}
+	case sourcePassword:
+		return validateExclusiveSource(hasPassword, hasKeytab || hasPKINIT || hasCCache,
+			"credential source \"password\" requires Password",
+			"credential source \"password\" cannot be combined with Keytab, PKINIT, or CCache flags")
 	case sourceAuto:
-		if countTrue3(hasKeytab, hasPKINIT, hasCCache) > 1 && !allowFallback {
+		if countTrue(hasKeytab, hasPKINIT, hasCCache, hasPassword) > 1 && !allowFallback {
 			return errors.New("multiple credential backends configured; set Source explicitly or enable AllowFallback")
 		}
 	}
@@ -124,7 +130,7 @@ func (c CredentialConfig) buildForGOOS(goos string) (kerberos.Options, error) {
 	}
 	switch selected {
 	case sourceKeytab:
-		absKeytab, absErr := filepath.Abs(strings.TrimSpace(c.Keytab))
+		absKeytab, absErr := keytab.ResolvePath(c.Keytab)
 		if absErr != nil {
 			return kerberos.Options{}, fmt.Errorf("resolve keytab path: %w", absErr)
 		}
@@ -144,6 +150,12 @@ func (c CredentialConfig) buildForGOOS(goos string) (kerberos.Options, error) {
 		opts.CCache = ccachePath
 	case sourceSSPI:
 		opts.Source = kerberos.SourceSSPI
+	case sourcePassword:
+		if opts.Principal == "" {
+			return kerberos.Options{}, errors.New("credential source \"password\" requires Principal")
+		}
+		opts.Source = kerberos.SourcePassword
+		opts.Password = c.Password
 	default:
 		return kerberos.Options{}, fmt.Errorf("unsupported credential source %q", selected)
 	}
@@ -183,6 +195,9 @@ func (c CredentialConfig) fallbackAttemptsForGOOS(goos string) []CredentialConfi
 	if goos == "windows" {
 		attempts = append(attempts, c.isolatedAttempt(base, sourceSSPI))
 	}
+	if c.Password != "" {
+		attempts = append(attempts, c.isolatedAttempt(base, sourcePassword))
+	}
 	return attempts
 }
 
@@ -199,6 +214,8 @@ func (c CredentialConfig) isolatedAttempt(base CredentialConfig, src string) Cre
 	case sourceCCache:
 		attempt.CCache = strings.TrimSpace(c.CCache)
 	case sourceSSPI:
+	case sourcePassword:
+		attempt.Password = c.Password
 	}
 	return attempt
 }
@@ -216,6 +233,9 @@ func (c CredentialConfig) selectBackend(src, goos string) string {
 	if strings.TrimSpace(c.CCache) != "" {
 		return sourceCCache
 	}
+	if c.Password != "" {
+		return sourcePassword
+	}
 	if goos == "windows" {
 		return sourceSSPI
 	}
@@ -228,7 +248,7 @@ func normalizedSource(raw string) (string, error) {
 		return sourceAuto, nil
 	}
 	switch src {
-	case sourceAuto, sourceKeytab, sourcePKINIT, sourceCCache, sourceSSPI:
+	case sourceAuto, sourceKeytab, sourcePKINIT, sourceCCache, sourceSSPI, sourcePassword:
 		return src, nil
 	default:
 		return "", fmt.Errorf("unsupported credential source %q", raw)
@@ -247,16 +267,12 @@ func qualifyPrincipal(raw, upperRealm string) (string, error) {
 	return normalized, nil
 }
 
-func countTrue3(a, b, c bool) int {
+func countTrue(values ...bool) int {
 	n := 0
-	if a {
-		n++
-	}
-	if b {
-		n++
-	}
-	if c {
-		n++
+	for _, v := range values {
+		if v {
+			n++
+		}
 	}
 	return n
 }
