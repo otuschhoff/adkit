@@ -185,6 +185,16 @@ func TestCountNameAndMalformedInputs(t *testing.T) {
 			t.Fatalf("Decode(%x) err = %v, want ErrMalformed", bad, err)
 		}
 	}
+
+	// Zoned IPv6 and IPv4-in-IPv6 must be rejected for AAAA records.
+	for _, badAddr := range []string{"fe80::1%eth0", "::ffff:192.0.2.1", "192.0.2.1"} {
+		if _, err := dnsrecord.Encode(dnsrecord.Record{
+			Type: dnsrecord.TypeAAAA,
+			Addr: netip.MustParseAddr(badAddr),
+		}); !errors.Is(err, dnsrecord.ErrMalformed) {
+			t.Fatalf("Encode(AAAA %q) err = %v, want ErrMalformed", badAddr, err)
+		}
+	}
 }
 
 func FuzzDecode(f *testing.F) {

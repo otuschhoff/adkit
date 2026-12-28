@@ -6,6 +6,12 @@ import (
 	"strings"
 )
 
+const (
+	maxRealmLength     = 254
+	maxPrincipalLength = 1024
+	maxHostLength      = 255
+)
+
 // Normalize separates and validates a Kerberos principal and its uppercased realm.
 func Normalize(principal, realm string) (string, string, error) {
 	realm = strings.ToUpper(realm)
@@ -16,20 +22,26 @@ func Normalize(principal, realm string) (string, string, error) {
 			return "", "", err
 		}
 	}
-	const maxRealmLength = 254
-	if len(realm) > maxRealmLength {
+	if !isValidRealm(realm) {
 		return "", "", errors.New("invalid Kerberos realm")
-	}
-	for _, character := range realm {
-		if character < '!' || character > '~' || strings.ContainsRune(`/\@:`, character) {
-			return "", "", errors.New("invalid Kerberos realm")
-		}
 	}
 	return principal, realm, nil
 }
 
+func isValidRealm(realm string) bool {
+	if len(realm) > maxRealmLength {
+		return false
+	}
+	for _, character := range realm {
+		if character < '!' || character > '~' || strings.ContainsRune(`/\@:`, character) {
+			return false
+		}
+	}
+	return true
+}
+
 func normalizePrincipal(principal, realm string) (string, string, error) {
-	if len(principal) > 1024 || strings.ContainsAny(principal, "\\\x00\r\n\t ") {
+	if len(principal) > maxPrincipalLength || strings.ContainsAny(principal, "\\\x00\r\n\t ") {
 		return "", "", errors.New("invalid Kerberos principal")
 	}
 	if separator := strings.LastIndex(principal, "@"); separator >= 0 {
@@ -55,12 +67,25 @@ func normalizePrincipal(principal, realm string) (string, string, error) {
 
 // LDAPService builds a service principal for the supplied LDAP hostname and optional realm.
 func LDAPService(host, realm string) (string, error) {
-	if host == "" || strings.ContainsAny(host, "/@\\\x00\r\n\t ") {
+	trimmed := strings.TrimSuffix(host, ".")
+	if trimmed == "" || len(trimmed) > maxHostLength || !isValidSPNHost(trimmed) {
 		return "", errors.New("exact LDAP hostname required")
 	}
-	spn := "ldap/" + strings.TrimSuffix(host, ".")
+	spn := "ldap/" + trimmed
 	if realm != "" {
+		if !isValidRealm(realm) {
+			return "", errors.New("invalid Kerberos realm")
+		}
 		spn += "@" + realm
 	}
 	return spn, nil
+}
+
+func isValidSPNHost(host string) bool {
+	for _, character := range host {
+		if character < '!' || character > '~' || strings.ContainsRune(`/@\`, character) {
+			return false
+		}
+	}
+	return true
 }

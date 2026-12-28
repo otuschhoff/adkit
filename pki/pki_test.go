@@ -63,6 +63,27 @@ func TestDecodeCATransProps(t *testing.T) {
 	if props[0].PropID != 0x06 || props[0].PropType != PropTypeString || !props[0].Indexed || props[0].DisplayName != "CA Name" {
 		t.Fatalf("unexpected prop: %+v", props[0])
 	}
+
+	// Unterminated odd-length UTF-16LE display name must decode the even prefix rather than returning "".
+	unterm, err := encodeUTF16LE("OddName")
+	if err != nil {
+		t.Fatalf("encodeUTF16LE: %v", err)
+	}
+	oddBuf := make([]byte, 12+len(unterm)+1)
+	binary.LittleEndian.PutUint32(oddBuf[0:4], 0x06)
+	oddBuf[4] = byte(PropTypeString)
+	binary.LittleEndian.PutUint32(oddBuf[8:12], 12)
+	copy(oddBuf[12:], unterm)
+	oddBuf[len(oddBuf)-1] = 0x41
+	oddProps := DecodeCATransProps(1, oddBuf)
+	if len(oddProps) != 1 || oddProps[0].DisplayName != "OddName" {
+		t.Fatalf("odd-length CATransProp decode = %+v, want DisplayName=OddName", oddProps)
+	}
+
+	// Unknown CRLPublishStatusName bits combined with known bits must be preserved as hex remainder.
+	if got := CRLPublishStatusName(cpfBase | 0x2000); got != "Base|0x2000" {
+		t.Fatalf("CRLPublishStatusName(cpfBase|0x2000) = %q, want Base|0x2000", got)
+	}
 }
 
 func TestDecodeCAInfo(t *testing.T) {

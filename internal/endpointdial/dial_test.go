@@ -90,3 +90,29 @@ func TestLosingCleanupFailureCannotBecomeSuccess(t *testing.T) {
 		t.Fatal(conn, err, closed.Load())
 	}
 }
+
+func TestDialRecoversPanickingDialer(t *testing.T) {
+	winner, peer := net.Pipe()
+	defer func() { _ = peer.Close() }()
+
+	// Panicking single dialer returns an error instead of crashing the worker goroutine.
+	if conn, err := Dial(t.Context(), "tcp", []string{"bad"}, time.Second, func(context.Context, string, string) (net.Conn, error) {
+		panic("dialer boom")
+	}); conn != nil || err == nil {
+		t.Fatalf("expected error from panicking dialer, got (%v, %v)", conn, err)
+	}
+
+	// Panicking first address does not prevent second address from succeeding.
+	conn, err := Dial(t.Context(), "tcp", []string{"bad", "good"}, time.Second, func(_ context.Context, _, target string) (net.Conn, error) {
+		if target == "bad" {
+			panic("first address panic")
+		}
+		return winner, nil
+	})
+	if err != nil || conn != winner {
+		t.Fatalf("expected second address to win after panic, got (%v, %v)", conn, err)
+	}
+	if err := conn.Close(); err != nil {
+		t.Fatal(err)
+	}
+}

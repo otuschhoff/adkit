@@ -220,3 +220,48 @@ func TestStrictReadCanceledContext(t *testing.T) {
 		}
 	}
 }
+
+func TestGatesNilInputsAndPanicSafety(t *testing.T) {
+	t.Parallel()
+
+	var nilCtx context.Context
+	locks := multidc.NewKeyedLocks()
+	if unlock, err := locks.Acquire(nilCtx, "dc1"); err == nil || unlock != nil {
+		t.Fatalf("Acquire(nil) = (unlock!=nil:%t, %v), want error", unlock != nil, err)
+	}
+	var nilLocks *multidc.KeyedLocks
+	if unlock, err := nilLocks.Acquire(nilCtx, "dc1"); err == nil || unlock != nil {
+		t.Fatalf("nil.Acquire(nil) = (unlock!=nil:%t, %v), want error", unlock != nil, err)
+	}
+
+	// FanOut with nil ctx or nil work must be a safe no-op.
+	multidc.FanOut(nilCtx, 3, 2, func(int) { t.Error("work called with nil ctx") })
+	multidc.FanOut(t.Context(), 3, 2, nil)
+
+	// FanOut re-panics worker panics on the caller's goroutine after joining workers.
+	func() {
+		defer func() {
+			if r := recover(); r != "worker boom" {
+				t.Fatalf("expected recovered panic %q, got %v", "worker boom", r)
+			}
+		}()
+		multidc.FanOut(t.Context(), 4, 2, func(i int) {
+			if i == 1 {
+				panic("worker boom")
+			}
+		})
+	}()
+
+	// WaitBackoff with nil or already-canceled ctx returns false deterministically,
+	// even when delay <= 0.
+	if multidc.WaitBackoff(nilCtx, 0) {
+		t.Fatal("WaitBackoff(nil, 0) = true, want false")
+	}
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+	for range 20 {
+		if multidc.WaitBackoff(canceled, 0) {
+			t.Fatal("WaitBackoff(canceled, 0) = true, want false")
+		}
+	}
+}

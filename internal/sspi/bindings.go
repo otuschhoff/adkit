@@ -25,7 +25,10 @@ func ChannelBindings(state *tls.ConnectionState, host string) ([]byte, error) {
 	}
 	var digest []byte
 	switch leaf.SignatureAlgorithm {
-	case x509.MD5WithRSA, x509.SHA1WithRSA, x509.ECDSAWithSHA1, x509.SHA256WithRSA, x509.SHA256WithRSAPSS, x509.ECDSAWithSHA256:
+	// RFC 5929 §4.1: MD5 and SHA-1 single-hash signature algorithms upgrade to SHA-256;
+	// SHA-256 signature algorithms use SHA-256 directly.
+	case x509.MD5WithRSA, x509.SHA1WithRSA, x509.ECDSAWithSHA1, x509.DSAWithSHA1,
+		x509.SHA256WithRSA, x509.SHA256WithRSAPSS, x509.ECDSAWithSHA256, x509.DSAWithSHA256:
 		sum := sha256.Sum256(leaf.Raw)
 		digest = sum[:]
 	case x509.SHA384WithRSA, x509.SHA384WithRSAPSS, x509.ECDSAWithSHA384:
@@ -34,17 +37,23 @@ func ChannelBindings(state *tls.ConnectionState, host string) ([]byte, error) {
 	case x509.SHA512WithRSA, x509.SHA512WithRSAPSS, x509.ECDSAWithSHA512:
 		sum := sha512.Sum512(leaf.Raw)
 		digest = sum[:]
-	case x509.UnknownSignatureAlgorithm, x509.MD2WithRSA, x509.DSAWithSHA1, x509.DSAWithSHA256, x509.PureEd25519:
+	case x509.UnknownSignatureAlgorithm, x509.MD2WithRSA, x509.PureEd25519:
 	}
 	if digest == nil {
 		return nil, errors.New("SSPI TLS channel binding certificate signature hash is unsupported")
 	}
-	const secChannelBindingsHeaderSize = 32
-	data := append([]byte("tls-server-end-point:"), digest...)
-	result := make([]byte, secChannelBindingsHeaderSize+len(data))
+	const (
+		secChannelBindingsHeaderSize = 32
+		cbAppDataLengthOffset        = 24
+		dwAppDataOffset              = 28
+		tlsServerEndPointPrefix      = "tls-server-end-point:"
+	)
+	appDataLen := len(tlsServerEndPointPrefix) + len(digest)
+	result := make([]byte, secChannelBindingsHeaderSize+appDataLen)
 	//nolint:gosec // The fixed 21-byte prefix and hashes bound the length to 85 bytes.
-	binary.LittleEndian.PutUint32(result[24:], uint32(len(data)))
-	binary.LittleEndian.PutUint32(result[28:], secChannelBindingsHeaderSize)
-	copy(result[secChannelBindingsHeaderSize:], data)
+	binary.LittleEndian.PutUint32(result[cbAppDataLengthOffset:], uint32(appDataLen))
+	binary.LittleEndian.PutUint32(result[dwAppDataOffset:], secChannelBindingsHeaderSize)
+	copy(result[secChannelBindingsHeaderSize:], tlsServerEndPointPrefix)
+	copy(result[secChannelBindingsHeaderSize+len(tlsServerEndPointPrefix):], digest)
 	return result, nil
 }

@@ -51,6 +51,24 @@ func TestResolveHosts(t *testing.T) {
 	if !errors.Is(nilCtxRes["a.example.test"].Err, discovery.ErrInvalidOptions) {
 		t.Fatalf("expected ErrInvalidOptions for nil ctx, got %#v", nilCtxRes)
 	}
+
+	// Panicking lookup callback must be recovered into HostResolution.Err in both
+	// single-host and concurrent paths.
+	singlePanic := discovery.ResolveHosts(t.Context(), []string{"panic.example.test"}, func(context.Context, string) ([]string, error) {
+		panic("single lookup crash")
+	})
+	if singlePanic["panic.example.test"].Err == nil {
+		t.Fatalf("expected error from panicking single lookup, got %#v", singlePanic)
+	}
+	multiPanic := discovery.ResolveHosts(t.Context(), []string{"good.example.test", "bad.example.test"}, func(_ context.Context, host string) ([]string, error) {
+		if host == "bad.example.test" {
+			panic("concurrent lookup crash")
+		}
+		return []string{"192.0.2.5"}, nil
+	})
+	if multiPanic["bad.example.test"].Err == nil || !slices.Equal(multiPanic["good.example.test"].Addresses, []string{"192.0.2.5"}) {
+		t.Fatalf("unexpected concurrent panic results: %#v", multiPanic)
+	}
 }
 
 func TestNilLocatorMethodsSafe(t *testing.T) {

@@ -50,9 +50,11 @@ func DecodeTargetList(raw []byte) []Target {
 	}
 
 	// UTF-16LE path: locate the first '<' (0x3c, 0x00) at an even offset in a
-	// single pass.
+	// single pass and reject malformed UTF-16LE (odd byte count or unpaired surrogates).
 	if offset, ok := findUTF16LEXMLOffset(raw); ok {
-		decodeTargetXML(decodeUTF16LE(raw[offset:]), &out, &seen)
+		if xmlText, valid := decodeUTF16LE(raw[offset:]); valid {
+			decodeTargetXML(xmlText, &out, &seen)
+		}
 	}
 	return out
 }
@@ -66,25 +68,36 @@ func findUTF16LEXMLOffset(raw []byte) (int, bool) {
 	return 0, false
 }
 
-func decodeUTF16LE(raw []byte) string {
+// decodeUTF16LE decodes strictly valid UTF-16LE bytes (ignoring embedded NUL
+// code units used as padding in msDFS-TargetListv2). It rejects odd-length
+// buffers and unpaired UTF-16 surrogates instead of substituting U+FFFD.
+func decodeUTF16LE(raw []byte) (string, bool) {
+	if len(raw)%utf16UnitBytes != 0 {
+		return "", false
+	}
 	var b strings.Builder
 	b.Grow(len(raw) / utf16UnitBytes)
-	for i := 0; i+1 < len(raw); i += utf16UnitBytes {
+	for i := 0; i < len(raw); i += utf16UnitBytes {
 		w := binary.LittleEndian.Uint16(raw[i : i+utf16UnitBytes])
 		if w == 0 {
 			continue
 		}
-		if utf16.IsSurrogate(rune(w)) && i+2*utf16UnitBytes <= len(raw) {
-			w2 := binary.LittleEndian.Uint16(raw[i+utf16UnitBytes : i+2*utf16UnitBytes])
-			if r := utf16.DecodeRune(rune(w), rune(w2)); r != unicode.ReplacementChar {
-				b.WriteRune(r)
-				i += utf16UnitBytes
-				continue
+		if utf16.IsSurrogate(rune(w)) {
+			if i+2*utf16UnitBytes > len(raw) {
+				return "", false
 			}
+			w2 := binary.LittleEndian.Uint16(raw[i+utf16UnitBytes : i+2*utf16UnitBytes])
+			r := utf16.DecodeRune(rune(w), rune(w2))
+			if r == unicode.ReplacementChar {
+				return "", false
+			}
+			b.WriteRune(r)
+			i += utf16UnitBytes
+			continue
 		}
 		b.WriteRune(rune(w))
 	}
-	return b.String()
+	return b.String(), true
 }
 
 // DecodeTargetPaths decodes an msDFS-TargetListv2 or remoteServerName value

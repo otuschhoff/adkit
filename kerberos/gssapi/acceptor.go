@@ -14,6 +14,7 @@ import (
 	"github.com/otuschhoff/gokrb5/v9/crypto"
 	krb5gssapi "github.com/otuschhoff/gokrb5/v9/gssapi"
 	"github.com/otuschhoff/gokrb5/v9/iana/etypeid"
+	"github.com/otuschhoff/gokrb5/v9/iana/flags"
 	"github.com/otuschhoff/gokrb5/v9/iana/keyusage"
 	"github.com/otuschhoff/gokrb5/v9/keytab"
 	"github.com/otuschhoff/gokrb5/v9/messages"
@@ -37,12 +38,13 @@ const (
 // keytab, emits mutual-authentication AP-REP replies, and completes RFC 4752
 // SASL security-layer negotiation (layer none, for use over TLS).
 //
-// Acceptor is single-use per connection and does not maintain a cross-session
-// AP-REQ replay cache; callers should pair it with TLS or external replay
-// protection.
+// Acceptor is single-use per connection. For cross-session AP-REQ replay
+// protection (RFC 4120 §3.2.3), attach a shared [*ReplayCache] via
+// [Acceptor.SetReplayCache] before calling [Acceptor.Accept].
 type Acceptor struct {
 	mu               sync.Mutex
 	decryptTicket    func(*messages.Ticket) error
+	replayCache      *ReplayCache
 	servicePrincipal string
 	clockSkew        time.Duration
 	now              func() time.Time
@@ -53,6 +55,19 @@ type Acceptor struct {
 	realm            string
 	senderSeq        uint64
 	receiverSeq      uint64
+}
+
+// SetReplayCache configures a shared [ReplayCache] to detect cross-session
+// AP-REQ authenticator replays. It must be called before [Acceptor.Accept].
+func (a *Acceptor) SetReplayCache(cache *ReplayCache) {
+	if a == nil {
+		return
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.state == acceptorStateNew {
+		a.replayCache = cache
+	}
 }
 
 // NewAcceptor constructs a single-use server-side GSSAPI acceptor borrowing kt.
@@ -93,6 +108,9 @@ func NewAcceptorWithDecryptor(
 // Accept verifies an incoming KRB5 AP-REQ token and returns the mutual-auth
 // AP-REP reply token along with established=true on success.
 func (a *Acceptor) Accept(input []byte) ([]byte, bool, error) {
+	if a == nil {
+		return nil, false, errors.New("GSSAPI acceptor: nil acceptor")
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.state != acceptorStateNew {
@@ -128,8 +146,11 @@ func (a *Acceptor) decryptAndVerifyAPReqLocked(req *messages.APReq) error {
 		return err
 	}
 	ticketPart := req.Ticket.DecryptedEncPart
-	if !isSupportedAcceptorEnctype(ticketPart.Key.KeyType) {
-		return errors.New("GSSAPI acceptor: unsupported ticket session key enctype")
+	if types.IsFlagSet(&ticketPart.Flags, flags.Invalid) {
+		return errors.New("GSSAPI acceptor: service ticket is marked invalid")
+	}
+	if err := verifySupportedKey(ticketPart.Key, "ticket session key"); err != nil {
+		return err
 	}
 	if err := req.DecryptAuthenticator(ticketPart.Key); err != nil {
 		return fmt.Errorf("GSSAPI acceptor: decrypt authenticator: %w", err)
@@ -144,13 +165,16 @@ func (a *Acceptor) decryptAndVerifyAPReqLocked(req *messages.APReq) error {
 	if req.Authenticator.SeqNumber < 0 || req.Authenticator.SeqNumber > math.MaxUint32 {
 		return errors.New("GSSAPI acceptor: invalid authenticator sequence number")
 	}
+	if err := a.checkReplayLocked(req); err != nil {
+		return err
+	}
 	a.ekey = types.EncryptionKey{
 		KeyType:  ticketPart.Key.KeyType,
 		KeyValue: slices.Clone(ticketPart.Key.KeyValue),
 	}
 	if len(req.Authenticator.SubKey.KeyValue) > 0 {
-		if !isSupportedAcceptorEnctype(req.Authenticator.SubKey.KeyType) {
-			return errors.New("GSSAPI acceptor: unsupported authenticator subkey enctype")
+		if err := verifySupportedKey(req.Authenticator.SubKey, "authenticator subkey"); err != nil {
+			return err
 		}
 		a.saslKey = types.EncryptionKey{
 			KeyType:  req.Authenticator.SubKey.KeyType,
@@ -168,8 +192,35 @@ func (a *Acceptor) decryptAndVerifyAPReqLocked(req *messages.APReq) error {
 	return nil
 }
 
+func (a *Acceptor) checkReplayLocked(req *messages.APReq) error {
+	if a.replayCache == nil {
+		return nil
+	}
+	ticketPart := req.Ticket.DecryptedEncPart
+	return a.replayCache.CheckAndRecord(
+		a.now(),
+		req.Authenticator.CTime,
+		ticketPart.CName.PrincipalNameString(),
+		ticketPart.CRealm,
+		req.Ticket.SName.PrincipalNameString(),
+		req.Ticket.Realm,
+		req.Authenticator.Cusec,
+	)
+}
+
 func isSupportedAcceptorEnctype(keyType int32) bool {
 	return keyType == etypeid.AES128_CTS_HMAC_SHA1_96 || keyType == etypeid.AES256_CTS_HMAC_SHA1_96
+}
+
+func verifySupportedKey(key types.EncryptionKey, label string) error {
+	if !isSupportedAcceptorEnctype(key.KeyType) {
+		return fmt.Errorf("GSSAPI acceptor: unsupported %s enctype", label)
+	}
+	etype, err := crypto.GetEtype(key.KeyType)
+	if err != nil || len(key.KeyValue) != etype.GetKeyByteSize() {
+		return fmt.Errorf("GSSAPI acceptor: invalid %s length", label)
+	}
+	return nil
 }
 
 func (a *Acceptor) verifyTargetSPN(ticket messages.Ticket) error {
@@ -226,6 +277,9 @@ func (a *Acceptor) buildAPRepLocked(auth types.Authenticator) ([]byte, error) {
 //   - On the second call (with the client's WrapToken response), it verifies
 //     integrity and sequence numbers and returns (nil, principal, realm, nil).
 func (a *Acceptor) NegotiateSASL(input []byte) ([]byte, string, string, error) {
+	if a == nil {
+		return nil, "", "", errors.New("GSSAPI acceptor: nil acceptor")
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	switch a.state {
@@ -313,6 +367,9 @@ func (a *Acceptor) verifySASLResponseLocked(input []byte) error {
 
 // Close clears key material and invalidates the acceptor session.
 func (a *Acceptor) Close() error {
+	if a == nil {
+		return nil
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.disposeLocked()

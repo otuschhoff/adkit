@@ -2,6 +2,7 @@ package discovery
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"sync"
 )
@@ -16,6 +17,7 @@ type HostResolution struct {
 // ResolveHosts resolves distinct case-insensitive hosts with at most eight
 // concurrent lookups. Results are keyed by lowercase host. The lookup must
 // honor ctx; ResolveHosts joins all lookups before returning, even on cancel.
+// Panics inside lookup are recovered and reported in that host's Err field.
 func ResolveHosts(ctx context.Context, hosts []string, lookup func(context.Context, string) ([]string, error)) map[string]HostResolution {
 	unique := dedupeHosts(hosts)
 	results := make(map[string]HostResolution, len(unique))
@@ -29,12 +31,22 @@ func ResolveHosts(ctx context.Context, hosts []string, lookup func(context.Conte
 		return results
 	}
 	if len(unique) == 1 {
-		addrs, err := lookup(ctx, unique[0])
-		results[unique[0]] = HostResolution{Addresses: addrs, Err: err}
+		results[unique[0]] = invokeHostLookup(ctx, unique[0], lookup)
 		return results
 	}
 	resolveHostsConcurrent(ctx, unique, lookup, results)
 	return results
+}
+
+//nolint:nonamedreturns // Recover caller lookup panics into HostResolution.Err.
+func invokeHostLookup(ctx context.Context, host string, lookup func(context.Context, string) ([]string, error)) (res HostResolution) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			res = HostResolution{Err: fmt.Errorf("host lookup %q panicked: %v", host, recovered)}
+		}
+	}()
+	res.Addresses, res.Err = lookup(ctx, host)
+	return res
 }
 
 func dedupeHosts(hosts []string) []string {
@@ -69,7 +81,7 @@ func resolveHostsConcurrent(ctx context.Context, unique []string, lookup func(co
 				if err := ctx.Err(); err != nil {
 					result.Err = err
 				} else {
-					result.Addresses, result.Err = lookup(ctx, host)
+					result = invokeHostLookup(ctx, host, lookup)
 				}
 				mu.Lock()
 				results[host] = result

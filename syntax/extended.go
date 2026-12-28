@@ -105,9 +105,25 @@ func FormatGroupType(mask uint32) string {
 }
 
 // FormatSystemFlags formats an Active Directory systemFlags bitmask with known
-// flag names and a hex remainder ("0x...") for any unknown bits.
+// flag names and a hex remainder ("0x...") for any unknown bits. When the
+// object category is known, prefer [FormatAttributeSystemFlags] or
+// [FormatCrossRefSystemFlags] per [MS-ADTS] §2.2.10.
 func FormatSystemFlags(mask uint32) string {
 	table := systemFlagsTable()
+	return FormatFlagsWithRemainder(mask, table[:])
+}
+
+// FormatAttributeSystemFlags formats an attributeSchema systemFlags bitmask
+// per [MS-ADTS] §2.2.10 with any unknown bit remainder in hex.
+func FormatAttributeSystemFlags(mask uint32) string {
+	table := attributeSystemFlagsTable()
+	return FormatFlagsWithRemainder(mask, table[:])
+}
+
+// FormatCrossRefSystemFlags formats a crossRef systemFlags bitmask per
+// [MS-ADTS] §2.2.10 with any unknown bit remainder in hex.
+func FormatCrossRefSystemFlags(mask uint32) string {
+	table := crossRefSystemFlagsTable()
 	return FormatFlagsWithRemainder(mask, table[:])
 }
 

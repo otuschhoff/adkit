@@ -385,38 +385,61 @@ func (client *Client) tryPinCandidate(
 
 // EndpointLocker serializes operations targeting the same canonical endpoint
 // across concurrent [FanOut] calls (for example, single-active-mutation-per-DC).
+// Idle endpoint entries are reference-counted and removed on unlock so long-lived
+// lockers do not accumulate stale keys, and unlock callbacks are idempotent.
 type EndpointLocker struct {
 	mu    sync.Mutex
-	locks map[string]chan struct{}
+	locks map[string]*endpointLockEntry
 }
 
-func (l *EndpointLocker) slot(ep Endpoint) chan struct{} {
-	key := canonicalEndpointKey(ep)
+type endpointLockEntry struct {
+	ch   chan struct{}
+	refs int
+}
+
+func (l *EndpointLocker) ref(key string) *endpointLockEntry {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.locks == nil {
-		l.locks = make(map[string]chan struct{})
+		l.locks = make(map[string]*endpointLockEntry)
 	}
-	ch, ok := l.locks[key]
-	if !ok {
-		ch = make(chan struct{}, 1)
-		l.locks[key] = ch
+	entry := l.locks[key]
+	if entry == nil {
+		entry = &endpointLockEntry{ch: make(chan struct{}, 1)}
+		l.locks[key] = entry
 	}
-	return ch
+	entry.refs++
+	return entry
 }
 
-// Lock acquires the per-endpoint lock for ep and returns an unlock function.
+func (l *EndpointLocker) unref(key string, entry *endpointLockEntry) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	entry.refs--
+	if entry.refs == 0 && l.locks[key] == entry {
+		delete(l.locks, key)
+	}
+}
+
+// Lock acquires the per-endpoint lock for ep and returns an idempotent unlock function.
 func (l *EndpointLocker) Lock(ep Endpoint) func() {
 	if l == nil {
 		return func() {}
 	}
-	ch := l.slot(ep)
-	ch <- struct{}{}
-	return func() { <-ch }
+	key := canonicalEndpointKey(ep)
+	entry := l.ref(key)
+	entry.ch <- struct{}{}
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			<-entry.ch
+			l.unref(key, entry)
+		})
+	}
 }
 
 // LockContext acquires the per-endpoint lock for ep, honoring ctx cancellation
-// while waiting.
+// while waiting, and returns an idempotent unlock function.
 func (l *EndpointLocker) LockContext(ctx context.Context, ep Endpoint) (func(), error) {
 	if ctx == nil {
 		return nil, errNilOperationContext
@@ -427,15 +450,24 @@ func (l *EndpointLocker) LockContext(ctx context.Context, ep Endpoint) (func(), 
 	if l == nil {
 		return func() {}, nil
 	}
-	ch := l.slot(ep)
+	key := canonicalEndpointKey(ep)
+	entry := l.ref(key)
 	select {
-	case ch <- struct{}{}:
+	case entry.ch <- struct{}{}:
 		if err := ctx.Err(); err != nil {
-			<-ch
+			<-entry.ch
+			l.unref(key, entry)
 			return nil, err //nolint:wrapcheck // Preserve caller context cancellation.
 		}
-		return func() { <-ch }, nil
+		var once sync.Once
+		return func() {
+			once.Do(func() {
+				<-entry.ch
+				l.unref(key, entry)
+			})
+		}, nil
 	case <-ctx.Done():
+		l.unref(key, entry)
 		return nil, ctx.Err() //nolint:wrapcheck // Preserve caller context cancellation.
 	}
 }

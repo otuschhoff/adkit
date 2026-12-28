@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"sync"
 	"time"
@@ -112,7 +113,7 @@ func (c *Initiator) Deleted() bool {
 
 func (c *Initiator) startContext(target string, options []int) ([]byte, error) {
 	request, realm := splitTarget(target)
-	if c.ekey.KeyType != 17 && c.ekey.KeyType != 18 {
+	if !isSupportedAcceptorEnctype(c.ekey.KeyType) {
 		return nil, errors.New("GSSAPI: unsupported context enctype")
 	}
 	if realm != "" && !strings.EqualFold(realm, c.ticket.Realm) {
@@ -151,6 +152,7 @@ func (c *Initiator) startContext(target string, options []int) ([]byte, error) {
 const (
 	nanosPerMicrosecond      = 1000
 	maxContextTokenBytes     = 1 << 20
+	maxAuthzidBytes          = 1024
 	saslLayerMask            = byte(7)
 	saslLayerConfidentiality = byte(4)
 	saslLayerNone            = byte(1)
@@ -194,11 +196,11 @@ func (c *Initiator) acceptContextReply(input []byte) error {
 		return errors.New("GSSAPI: AP-REP verification failed")
 	}
 	part := token.APRep.DecryptedEncPart
-	if part.SequenceNumber < 0 || part.SequenceNumber > 0xffffffff {
+	if part.SequenceNumber < 0 || part.SequenceNumber > math.MaxUint32 {
 		return errors.New("GSSAPI: invalid acceptor sequence")
 	}
 	if len(part.Subkey.KeyValue) > 0 {
-		if part.Subkey.KeyType != 17 && part.Subkey.KeyType != 18 {
+		if !isSupportedAcceptorEnctype(part.Subkey.KeyType) {
 			return errors.New("GSSAPI: unsupported acceptor enctype")
 		}
 		etype, err := crypto.GetEtype(part.Subkey.KeyType)
@@ -212,7 +214,7 @@ func (c *Initiator) acceptContextReply(input []byte) error {
 }
 
 func (c *Initiator) saslResponse(input []byte, authzid string) ([]byte, error) {
-	if c.state != gssEstablished || len(input) > maxContextTokenBytes || len(authzid) > 1024 || strings.ContainsRune(authzid, 0) {
+	if c.state != gssEstablished || len(input) > maxContextTokenBytes || len(authzid) > maxAuthzidBytes || strings.ContainsRune(authzid, 0) {
 		return nil, errors.New("GSSAPI: unexpected SASL negotiation")
 	}
 	var token krb5gssapi.WrapToken
@@ -220,11 +222,11 @@ func (c *Initiator) saslResponse(input []byte, authzid string) ([]byte, error) {
 		return nil, errors.New("GSSAPI: invalid SASL wrap token")
 	}
 	key, flags := c.messageKey()
-	if token.Flags&4 != flags {
+	if token.Flags&cfxFlagAcceptorSubkey != flags {
 		return nil, errors.New("GSSAPI: SASL token does not match the negotiated context key")
 	}
 	etype, err := crypto.GetEtype(key.KeyType)
-	if err != nil || int(token.EC) != etype.GetHMACBitLength()/8 || token.SndSeqNum != c.receiver {
+	if err != nil || int(token.EC) != etype.GetHMACBitLength()/bitsPerByte || token.SndSeqNum != c.receiver {
 		return nil, errors.New("GSSAPI: invalid SASL checksum or sequence")
 	}
 	if ok, verifyErr := token.Verify(key, keyusage.GSSAPI_ACCEPTOR_SEAL); verifyErr != nil || !ok {

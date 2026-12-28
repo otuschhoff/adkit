@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"golang.org/x/net/dns/dnsmessage"
 
@@ -56,5 +57,26 @@ func TestNamespaceOnlyQualificationRetainsExactNamespaceProof(t *testing.T) {
 				t.Fatal("unclassified namespace failure", err)
 			}
 		})
+	}
+}
+
+func TestProbeGuardAndPanicRecovery(t *testing.T) {
+	t.Parallel()
+
+	w := newTestWorld(t)
+	owner := testOwner(t, w, func(options *Options) {
+		options.Now = func() time.Time { panic("clock panic") }
+	})
+	address := netip.MustParseAddrPort("192.0.2.1:53")
+	res := owner.probeOne(t.Context(), candidate{address: address}, nil)
+	if res.err == nil || !strings.Contains(res.err.Error(), "panicked") {
+		t.Fatalf("expected recovered panic error from probeOne, got %+v", res)
+	}
+
+	owner.options.DNS.MaxServers = 0
+	if selected := owner.selectProbeCandidates(map[string]host{
+		"dc1.example.test": {name: "dc1.example.test", addresses: []netip.Addr{netip.MustParseAddr("192.0.2.1")}},
+	}, nil); len(selected) != 0 {
+		t.Fatalf("selectProbeCandidates(MaxServers=0) = %+v, want empty", selected)
 	}
 }

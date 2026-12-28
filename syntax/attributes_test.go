@@ -67,8 +67,57 @@ func TestDecodeBinaryFileTime(t *testing.T) {
 	if _, never, err := syntax.DecodeBinaryFileTime(make([]byte, 8)); err != nil || !never {
 		t.Fatalf("zero binary FILETIME = (never=%v, err=%v)", never, err)
 	}
-	if _, _, err := syntax.DecodeBinaryFileTime(make([]byte, 7)); !errors.Is(err, syntax.ErrMalformed) {
-		t.Fatalf("short binary FILETIME err = %v, want ErrMalformed", err)
+	if _, _, err := syntax.DecodeBinaryFileTime(make([]byte, 7)); !errors.Is(err, syntax.ErrMalformed) || !strings.Contains(err.Error(), "binary FILETIME") {
+		t.Fatalf("short binary FILETIME err = %v, want ErrMalformed mentioning binary FILETIME", err)
+	}
+}
+
+func TestDecodeAndFormatContextAwareSystemFlags(t *testing.T) {
+	t.Parallel()
+
+	// [MS-ADTS] §2.2.10: low bits 0x1..0x4 have distinct meanings on attributeSchema vs crossRef.
+	attrMask := syntax.SystemFlagAttrNotReplicated |
+		syntax.SystemFlagAttrReqPartSet |
+		syntax.SystemFlagAttrIsConstructed |
+		syntax.SystemFlagAttrIsOperational |
+		syntax.SystemFlagSchemaBaseObject |
+		syntax.SystemFlagAttrIsRDN |
+		syntax.SystemFlagConfigAllowLimitedMove |
+		syntax.SystemFlagDisallowDelete
+	attrNames := syntax.DecodeAttributeSystemFlags(attrMask)
+	for _, want := range []string{
+		"ATTR_NOT_REPLICATED",
+		"ATTR_REQ_PARTIAL_SET_MEMBER",
+		"ATTR_IS_CONSTRUCTED",
+		"ATTR_IS_OPERATIONAL",
+		"SCHEMA_BASE_OBJECT",
+		"ATTR_IS_RDN",
+		"CONFIG_ALLOW_LIMITED_MOVE",
+		"DISALLOW_DELETE",
+	} {
+		if !strings.Contains(strings.Join(attrNames, ","), want) {
+			t.Fatalf("DecodeAttributeSystemFlags missing %q: %v", want, attrNames)
+		}
+	}
+	if formatted := syntax.FormatAttributeSystemFlags(syntax.SystemFlagAttrNotReplicated | 0x80); !strings.Contains(formatted, "ATTR_NOT_REPLICATED") || !strings.Contains(formatted, "0x80") {
+		t.Fatalf("FormatAttributeSystemFlags = %q", formatted)
+	}
+
+	crMask := syntax.SystemFlagCRNTDSNC | syntax.SystemFlagCRNTDSDomain | syntax.SystemFlagCRNTDSNotGCReplicated
+	crNames := syntax.DecodeCrossRefSystemFlags(crMask)
+	for _, want := range []string{"CR_NTDS_NC", "CR_NTDS_DOMAIN", "CR_NTDS_NOT_GC_REPLICATED"} {
+		if !strings.Contains(strings.Join(crNames, ","), want) {
+			t.Fatalf("DecodeCrossRefSystemFlags missing %q: %v", want, crNames)
+		}
+	}
+	if formatted := syntax.FormatCrossRefSystemFlags(crMask); !strings.Contains(formatted, "CR_NTDS_NOT_GC_REPLICATED") {
+		t.Fatalf("FormatCrossRefSystemFlags = %q", formatted)
+	}
+	if got := syntax.DecodeAttributeSystemFlags(0); got != nil {
+		t.Fatalf("DecodeAttributeSystemFlags(0) = %v, want nil", got)
+	}
+	if got := syntax.DecodeCrossRefSystemFlags(0); got != nil {
+		t.Fatalf("DecodeCrossRefSystemFlags(0) = %v, want nil", got)
 	}
 }
 

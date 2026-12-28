@@ -77,6 +77,26 @@ func TestTargetListDecodeEncodeRoundTrip(t *testing.T) {
 	if decNonBMP := dfs.DecodeTargetList(encNonBMP); len(decNonBMP) != 1 || decNonBMP[0].Path != nonBMP[0].Path {
 		t.Fatalf("DecodeTargetList(non-BMP) = %#v, want %#v", decNonBMP, nonBMP)
 	}
+
+	// Malformed UTF-16LE (odd trailing byte, unpaired high surrogate, unpaired low surrogate)
+	// must be rejected rather than silently decoded with U+FFFD or dropped bytes.
+	oddBlob := append(append([]byte(nil), encoded...), 0x41)
+	if got := dfs.DecodeTargetList(oddBlob); len(got) != 0 {
+		t.Fatalf("DecodeTargetList(odd UTF-16LE length) = %#v, want empty", got)
+	}
+	for _, badUnit := range []uint16{0xD800, 0xDC00} {
+		badWords := utf16.Encode([]rune(`<targets><target>\\srv\share\`))
+		badWords = append(badWords, badUnit)
+		badWords = append(badWords, utf16.Encode([]rune(`</target></targets>`))...)
+		badBlob := make([]byte, 2+len(badWords)*2)
+		badBlob[0] = 0x02
+		for i, w := range badWords {
+			binary.LittleEndian.PutUint16(badBlob[2+i*2:], w)
+		}
+		if got := dfs.DecodeTargetList(badBlob); len(got) != 0 {
+			t.Fatalf("DecodeTargetList(unpaired surrogate 0x%04x) = %#v, want empty", badUnit, got)
+		}
+	}
 }
 
 func TestPathAndDNHelpers(t *testing.T) {

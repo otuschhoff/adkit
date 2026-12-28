@@ -2,12 +2,15 @@ package multidc
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 )
+
+var errNilContext = errors.New("context must not be nil")
 
 // KeyedLocks serializes concurrent operations per normalized string key
 // (typically a canonical domain controller hostname) while respecting context
@@ -36,6 +39,9 @@ func CanonicalHost(host string) string {
 // function. If ctx is canceled before the lock becomes available, Acquire
 // returns ctx.Err().
 func (k *KeyedLocks) Acquire(ctx context.Context, key string) (func(), error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("acquire lock %q: %w", key, errNilContext)
+	}
 	if k == nil {
 		return func() {}, nil
 	}
@@ -84,15 +90,33 @@ func (k *KeyedLocks) unref(key string, entry *keyLock) {
 
 // FanOut executes work(0..size-1) across up to width concurrent workers,
 // stopping dispatch of new items once ctx is canceled and waiting for all
-// started workers to finish before returning.
+// started workers to finish before returning. It is a no-op if ctx or work is
+// nil, size <= 0, or ctx is already canceled. If a worker panics, all started
+// workers are joined before re-panicking the first recovered value on the
+// caller's goroutine so background goroutines cannot crash the process.
 func FanOut(ctx context.Context, size, width int, work func(int)) {
-	if size <= 0 || ctx.Err() != nil {
+	if ctx == nil || work == nil || size <= 0 || ctx.Err() != nil {
 		return
 	}
-	var next atomic.Int64
-	var workers sync.WaitGroup
+	var (
+		next       atomic.Int64
+		workers    sync.WaitGroup
+		panicMu    sync.Mutex
+		firstPanic any
+		hasPanic   bool
+	)
 	for range min(size, max(1, width)) {
 		workers.Go(func() {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					panicMu.Lock()
+					if !hasPanic {
+						firstPanic = recovered
+						hasPanic = true
+					}
+					panicMu.Unlock()
+				}
+			}()
 			for {
 				if ctx.Err() != nil {
 					return
@@ -106,11 +130,17 @@ func FanOut(ctx context.Context, size, width int, work func(int)) {
 		})
 	}
 	workers.Wait()
+	if hasPanic {
+		panic(firstPanic)
+	}
 }
 
 // WaitBackoff waits for delay or until ctx is canceled. It returns true when
-// the timer elapsed and false if ctx was canceled first.
+// the timer elapsed and false if ctx is nil or canceled first.
 func WaitBackoff(ctx context.Context, delay time.Duration) bool {
+	if ctx == nil || ctx.Err() != nil {
+		return false
+	}
 	timer := time.NewTimer(delay)
 	defer timer.Stop()
 	select {

@@ -75,11 +75,11 @@ func formatLogonDay(raw []byte, day int) string {
 // DecodeBinaryFileTime decodes an 8-byte binary Windows FILETIME value (such
 // as msPKIRoamingTimeStamp). Sentinel values 0 and MaxInt64 return
 // (time.Time{}, true, nil). Big-endian encoding (used by msPKIRoamingTimeStamp)
-// is tried first when it yields a calendar year in [1601, 9999], falling back
+// is tried first when it yields a calendar year in [1970, 2999], falling back
 // to little-endian Windows FILETIME order otherwise.
 func DecodeBinaryFileTime(raw []byte) (time.Time, bool, error) {
 	if len(raw) != binaryFileTimeBytes {
-		return time.Time{}, false, fmt.Errorf("%w: binary FI970, 2 must be %d bytes, got %d", ErrMalformed, binaryFileTimeBytes, len(raw))
+		return time.Time{}, false, fmt.Errorf("%w: binary FILETIME must be %d bytes, got %d", ErrMalformed, binaryFileTimeBytes, len(raw))
 	}
 	be := binary.BigEndian.Uint64(raw)
 	le := binary.LittleEndian.Uint64(raw)
@@ -175,7 +175,10 @@ func FormatAttributeValue(attrName string, raw []byte) (string, bool) {
 }
 
 func parseADUint32(raw []byte) (uint32, bool) {
-	s := string(raw)
+	return parseADUint32String(string(raw))
+}
+
+func parseADUint32String(s string) (uint32, bool) {
 	if v, err := strconv.ParseUint(s, decimalBase, uint32BitSize); err == nil {
 		return uint32(v), true
 	}

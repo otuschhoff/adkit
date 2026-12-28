@@ -213,38 +213,104 @@ func DecodeSupportedEncryptionTypes(mask uint32) []string {
 }
 
 // Active Directory systemFlags bit flags ([MS-ADTS] §2.2.10).
+//
+// Per [MS-ADTS] §2.2.10, the low bits (0x00000001..0x00000020) are overloaded by
+// object category: crossRef objects use CR_NTDS_* bits while attributeSchema
+// objects use ATTR_* / SCHEMA_BASE_OBJECT bits. Use [DecodeCrossRefSystemFlags]
+// or [DecodeAttributeSystemFlags] when the object's schema category is known.
 const (
-	SystemFlagCRNTDSNC          uint32 = 0x00000001
-	SystemFlagCRNTDSDomain      uint32 = 0x00000002
-	SystemFlagAttrNotReplicated uint32 = 0x00000001
-	SystemFlagAttrReqPartSet    uint32 = 0x00000002
-	SystemFlagAttrIsConstructed uint32 = 0x00000004
-	SystemFlagConfigAllowRename uint32 = 0x40000000
-	SystemFlagConfigAllowMove   uint32 = 0x20000000
-	SystemFlagDomainDisallowRen uint32 = 0x08000000
-	SystemFlagDomainDisallowMov uint32 = 0x04000000
-	SystemFlagDisallowDelete    uint32 = 0x80000000
+	SystemFlagCRNTDSNC               uint32 = 0x00000001
+	SystemFlagCRNTDSDomain           uint32 = 0x00000002
+	SystemFlagCRNTDSNotGCReplicated  uint32 = 0x00000004
+	SystemFlagAttrNotReplicated      uint32 = 0x00000001
+	SystemFlagAttrReqPartSet         uint32 = 0x00000002
+	SystemFlagAttrIsConstructed      uint32 = 0x00000004
+	SystemFlagAttrIsOperational      uint32 = 0x00000008
+	SystemFlagSchemaBaseObject       uint32 = 0x00000010
+	SystemFlagAttrIsRDN              uint32 = 0x00000020
+	SystemFlagDomainDisallowMov      uint32 = 0x04000000
+	SystemFlagDomainDisallowRen      uint32 = 0x08000000
+	SystemFlagConfigAllowLimitedMove uint32 = 0x10000000
+	SystemFlagConfigAllowMove        uint32 = 0x20000000
+	SystemFlagConfigAllowRename      uint32 = 0x40000000
+	SystemFlagDisallowDelete         uint32 = 0x80000000
 )
 
-func systemFlagsTable() [8]FlagDef {
-	return [8]FlagDef{
+func systemFlagsTable() [9]FlagDef {
+	return [9]FlagDef{
 		{SystemFlagCRNTDSNC, "CR_NTDS_NC"},
 		{SystemFlagCRNTDSDomain, "CR_NTDS_DOMAIN"},
 		{SystemFlagAttrIsConstructed, "ATTR_IS_CONSTRUCTED"},
 		{SystemFlagDomainDisallowMov, "DOMAIN_DISALLOW_MOVE"},
 		{SystemFlagDomainDisallowRen, "DOMAIN_DISALLOW_RENAME"},
+		{SystemFlagConfigAllowLimitedMove, "CONFIG_ALLOW_LIMITED_MOVE"},
 		{SystemFlagConfigAllowMove, "CONFIG_ALLOW_MOVE"},
 		{SystemFlagConfigAllowRename, "CONFIG_ALLOW_RENAME"},
 		{SystemFlagDisallowDelete, "DISALLOW_DELETE"},
 	}
 }
 
-// DecodeSystemFlags returns the names of all set systemFlags bits.
+func attributeSystemFlagsTable() [12]FlagDef {
+	return [12]FlagDef{
+		{SystemFlagAttrNotReplicated, "ATTR_NOT_REPLICATED"},
+		{SystemFlagAttrReqPartSet, "ATTR_REQ_PARTIAL_SET_MEMBER"},
+		{SystemFlagAttrIsConstructed, "ATTR_IS_CONSTRUCTED"},
+		{SystemFlagAttrIsOperational, "ATTR_IS_OPERATIONAL"},
+		{SystemFlagSchemaBaseObject, "SCHEMA_BASE_OBJECT"},
+		{SystemFlagAttrIsRDN, "ATTR_IS_RDN"},
+		{SystemFlagDomainDisallowMov, "DOMAIN_DISALLOW_MOVE"},
+		{SystemFlagDomainDisallowRen, "DOMAIN_DISALLOW_RENAME"},
+		{SystemFlagConfigAllowLimitedMove, "CONFIG_ALLOW_LIMITED_MOVE"},
+		{SystemFlagConfigAllowMove, "CONFIG_ALLOW_MOVE"},
+		{SystemFlagConfigAllowRename, "CONFIG_ALLOW_RENAME"},
+		{SystemFlagDisallowDelete, "DISALLOW_DELETE"},
+	}
+}
+
+func crossRefSystemFlagsTable() [9]FlagDef {
+	return [9]FlagDef{
+		{SystemFlagCRNTDSNC, "CR_NTDS_NC"},
+		{SystemFlagCRNTDSDomain, "CR_NTDS_DOMAIN"},
+		{SystemFlagCRNTDSNotGCReplicated, "CR_NTDS_NOT_GC_REPLICATED"},
+		{SystemFlagDomainDisallowMov, "DOMAIN_DISALLOW_MOVE"},
+		{SystemFlagDomainDisallowRen, "DOMAIN_DISALLOW_RENAME"},
+		{SystemFlagConfigAllowLimitedMove, "CONFIG_ALLOW_LIMITED_MOVE"},
+		{SystemFlagConfigAllowMove, "CONFIG_ALLOW_MOVE"},
+		{SystemFlagConfigAllowRename, "CONFIG_ALLOW_RENAME"},
+		{SystemFlagDisallowDelete, "DISALLOW_DELETE"},
+	}
+}
+
+// DecodeSystemFlags returns the names of all set systemFlags bits using the
+// default generic table. When the target object is known to be an
+// attributeSchema or crossRef object, prefer [DecodeAttributeSystemFlags] or
+// [DecodeCrossRefSystemFlags] because bits 0x1..0x4 are overloaded per
+// [MS-ADTS] §2.2.10.
 func DecodeSystemFlags(mask uint32) []string {
 	if mask == 0 {
 		return nil
 	}
 	table := systemFlagsTable()
+	return DecodeFlags(mask, table[:])
+}
+
+// DecodeAttributeSystemFlags returns the [MS-ADTS] §2.2.10 systemFlags names
+// for an attributeSchema object.
+func DecodeAttributeSystemFlags(mask uint32) []string {
+	if mask == 0 {
+		return nil
+	}
+	table := attributeSystemFlagsTable()
+	return DecodeFlags(mask, table[:])
+}
+
+// DecodeCrossRefSystemFlags returns the [MS-ADTS] §2.2.10 systemFlags names
+// for a crossRef object.
+func DecodeCrossRefSystemFlags(mask uint32) []string {
+	if mask == 0 {
+		return nil
+	}
+	table := crossRefSystemFlagsTable()
 	return DecodeFlags(mask, table[:])
 }
 

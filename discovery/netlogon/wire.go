@@ -249,8 +249,10 @@ func (s *offsetSet) add(offset int) {
 func netlogonName(data []byte, start int, boundaries *offsetSet) (string, int, error) {
 	offset, next := start, -1
 	var seen offsetSet
-	var labels []string
-	length := 0
+	var out strings.Builder
+	// RFC 1035 §2.3.4 / [MS-ADTS] §6.3.1.9: a decompressed DNS wire name is at
+	// most 255 octets including every label-length octet and the terminating 0x00.
+	wireLen := 1
 	for offset < len(data) {
 		if seen.has(offset) {
 			return "", 0, errors.New("compression cycle")
@@ -261,7 +263,7 @@ func netlogonName(data []byte, start int, boundaries *offsetSet) (string, int, e
 		switch {
 		case size == 0:
 			next = firstNameEnd(next, offset+1)
-			return strings.Join(labels, "."), next, nil
+			return out.String(), next, nil
 		case size&dnsCompressionMask == dnsCompressionMask:
 			target, err := compressionTarget(data, offset, boundaries)
 			if err != nil {
@@ -271,18 +273,18 @@ func netlogonName(data []byte, start int, boundaries *offsetSet) (string, int, e
 			offset = target
 			continue
 		}
-		label, err := netlogonLabel(data[offset+1:], size)
+		rawLabel, err := netlogonLabel(data[offset+1:], size)
 		if err != nil {
 			return "", 0, err
 		}
-		if length > 0 {
-			length++
-		}
-		length += size
-		if length > maxNetlogonNameBytes {
+		wireLen += 1 + size
+		if wireLen > maxNetlogonNameBytes {
 			return "", 0, errors.New("decompressed name exceeds limit")
 		}
-		labels = append(labels, label)
+		if out.Len() > 0 {
+			out.WriteByte('.')
+		}
+		out.Write(rawLabel)
 		offset += size + 1
 	}
 	return "", 0, errors.New("unterminated name")
@@ -313,17 +315,17 @@ func compressionTarget(data []byte, offset int, boundaries *offsetSet) (int, err
 	return target, nil
 }
 
-func netlogonLabel(data []byte, size int) (string, error) {
+func netlogonLabel(data []byte, size int) ([]byte, error) {
 	if size&dnsCompressionMask != 0 || size > len(data) {
-		return "", errors.New("invalid or truncated label")
+		return nil, errors.New("invalid or truncated label")
 	}
 	raw := data[:size]
-	if !utf8.Valid(raw) {
-		return "", errors.New("invalid UTF-8 or control character in name")
+	for rest := raw; len(rest) > 0; {
+		r, width := utf8.DecodeRune(rest)
+		if (r == utf8.RuneError && width == 1) || unicode.IsControl(r) {
+			return nil, errors.New("invalid UTF-8 or control character in name")
+		}
+		rest = rest[width:]
 	}
-	label := string(raw)
-	if strings.IndexFunc(label, unicode.IsControl) >= 0 {
-		return "", errors.New("invalid UTF-8 or control character in name")
-	}
-	return label, nil
+	return raw, nil
 }

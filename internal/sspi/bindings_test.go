@@ -17,7 +17,10 @@ func TestChannelBindingsWire(t *testing.T) {
 		alg  x509.SignatureAlgorithm
 		wire string
 	}{
+		{"md5-upgraded", x509.MD5WithRSA, "3500000020000000" + prefix + "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},
 		{"sha1-upgraded", x509.SHA1WithRSA, "3500000020000000" + prefix + "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},
+		{"dsa-sha1-upgraded", x509.DSAWithSHA1, "3500000020000000" + prefix + "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},
+		{"dsa-sha256", x509.DSAWithSHA256, "3500000020000000" + prefix + "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},
 		{"sha384", x509.ECDSAWithSHA384, "4500000020000000" + prefix + "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7"},
 		{"sha512", x509.SHA512WithRSAPSS, "5500000020000000" + prefix + "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"},
 		{"unsupported", x509.PureEd25519, ""},

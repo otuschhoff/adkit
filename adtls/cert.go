@@ -66,9 +66,10 @@ const (
 	// ClientCertTLS validates a certificate for TLS client authentication
 	// (ExtKeyUsageClientAuth or ExtKeyUsageAny).
 	ClientCertTLS ClientCertUsage = "tls"
-	// ClientCertPKINIT validates a certificate for Kerberos PKINIT
-	// (id-pkinit-KPClientAuth 1.3.6.1.5.2.3.4 or MS Smartcard Logon
-	// 1.3.6.1.4.1.311.20.2.2).
+	// ClientCertPKINIT validates a certificate for Active Directory Kerberos
+	// PKINIT ([MS-PKCA]): requires either MS Smartcard Logon EKU
+	// (1.3.6.1.4.1.311.20.2.2) or id-pkinit-KPClientAuth (1.3.6.1.5.2.3.4)
+	// paired with ExtKeyUsageClientAuth (or ExtKeyUsageAny).
 	ClientCertPKINIT ClientCertUsage = "pkinit"
 )
 

@@ -210,6 +210,66 @@ func TestDecodeNullDACLAndUnknownACEType(t *testing.T) {
 	}
 }
 
+func TestDecodeConformityTrailingACEBytesAndPresentFlags(t *testing.T) {
+	t.Parallel()
+
+	sysSID := buildTestSID(5, 18)
+
+	// [MS-DTYP] §2.4.4.2: non-callback standard ACE with trailing bytes must fail.
+	var stdTrailing bytes.Buffer
+	_ = binary.Write(&stdTrailing, binary.LittleEndian, uint32(0x00000010))
+	stdTrailing.Write(sysSID)
+	stdTrailing.Write([]byte{0xaa, 0xbb, 0xcc, 0xdd})
+	stdACL := buildTestACL(2, buildTestACE(secdesc.ACETypeAccessAllowed, 0, stdTrailing.Bytes()))
+	stdSD := make([]byte, 20+len(stdACL))
+	stdSD[0] = 1
+	binary.LittleEndian.PutUint16(stdSD[2:4], secdesc.ControlSelfRelative|secdesc.ControlDACLPresent)
+	binary.LittleEndian.PutUint32(stdSD[16:20], 20)
+	copy(stdSD[20:], stdACL)
+	if _, err := secdesc.Decode(stdSD); !errors.Is(err, secdesc.ErrMalformed) {
+		t.Fatalf("Decode(standard ACE trailing bytes) = %v, want ErrMalformed", err)
+	}
+
+	// [MS-DTYP] §2.4.4.3: non-callback object ACE with trailing bytes must fail.
+	var objTrailing bytes.Buffer
+	_ = binary.Write(&objTrailing, binary.LittleEndian, uint32(0x00000010))
+	_ = binary.Write(&objTrailing, binary.LittleEndian, uint32(0)) // no GUIDs
+	objTrailing.Write(sysSID)
+	objTrailing.Write([]byte{0x11, 0x22, 0x33, 0x44})
+	objACL := buildTestACL(4, buildTestACE(secdesc.ACETypeAccessAllowedObject, 0, objTrailing.Bytes()))
+	objSD := make([]byte, 20+len(objACL))
+	objSD[0] = 1
+	binary.LittleEndian.PutUint16(objSD[2:4], secdesc.ControlSelfRelative|secdesc.ControlDACLPresent)
+	binary.LittleEndian.PutUint32(objSD[16:20], 20)
+	copy(objSD[20:], objACL)
+	if _, err := secdesc.Decode(objSD); !errors.Is(err, secdesc.ErrMalformed) {
+		t.Fatalf("Decode(object ACE trailing bytes) = %v, want ErrMalformed", err)
+	}
+
+	// Callback object ACE with application data remains valid.
+	cbObjACL := buildTestACL(4, buildTestACE(secdesc.ACETypeAccessAllowedCallbackObject, 0, objTrailing.Bytes()))
+	cbObjSD := make([]byte, 20+len(cbObjACL))
+	cbObjSD[0] = 1
+	binary.LittleEndian.PutUint16(cbObjSD[2:4], secdesc.ControlSelfRelative|secdesc.ControlDACLPresent)
+	binary.LittleEndian.PutUint32(cbObjSD[16:20], 20)
+	copy(cbObjSD[20:], cbObjACL)
+	gotCB, err := secdesc.Decode(cbObjSD)
+	if err != nil || gotCB.DACL == nil || !bytes.Equal(gotCB.DACL.ACEs[0].ApplicationData, []byte{0x11, 0x22, 0x33, 0x44}) {
+		t.Fatalf("Decode(callback object ACE) = (%+v, %v)", gotCB, err)
+	}
+
+	// [MS-DTYP] §2.4.6: non-zero OffsetDacl / OffsetSacl are ignored when Present flags are clear.
+	noPresent := make([]byte, 20)
+	noPresent[0] = 1
+	binary.LittleEndian.PutUint16(noPresent[2:4], secdesc.ControlSelfRelative)
+	binary.LittleEndian.PutUint32(noPresent[12:16], 999) // stale SACL offset, SP clear
+	binary.LittleEndian.PutUint32(noPresent[16:20], 999) // stale DACL offset, DP clear
+	gotNoPresent, err := secdesc.Decode(noPresent)
+	if err != nil || gotNoPresent.DACL != nil || gotNoPresent.SACL != nil {
+		t.Fatalf("Decode(clear Present flags) = (%+v, %v), want nil DACL/SACL", gotNoPresent, err)
+	}
+}
+
 func FuzzDecode(f *testing.F) {
 	minimal := make([]byte, 20)
 	minimal[0] = 1

@@ -16,6 +16,16 @@ const (
 	// MaxSASLToken bounds the size of a sealed SASL token in bytes.
 	MaxSASLToken   = 1 << 20
 	sealedOverhead = 60 // CFX header, AES confounder, encrypted header, SHA1-96.
+
+	// RFC 4121 §4.2.6.2 CFX Wrap token wire constants.
+	cfxHeaderLen    = 16
+	cfxTokenIDHi    = byte(0x05)
+	cfxTokenIDLo    = byte(0x04)
+	cfxFillerByte   = byte(0xff)
+	cfxECOffset     = 4
+	cfxRRCOffset    = 6
+	cfxSeqNumOffset = 8
+	cfxFlagAcceptor = gssFlagSentByAcceptor | cfxFlagSealed
 )
 
 // RequireConfidentiality selects the sealed SASL layer before starting the handshake.
@@ -62,9 +72,9 @@ func (c *Initiator) Wrap(message []byte) ([]byte, error) {
 		return nil, c.sealFailure("invalid state, message size or exhausted sender sequence")
 	}
 	key, flags := c.messageKey()
-	var header [16]byte
-	header[0], header[1], header[2], header[3] = 5, 4, flags|cfxFlagSealed, 255
-	binary.BigEndian.PutUint64(header[8:], c.sender)
+	var header [cfxHeaderLen]byte
+	header[0], header[1], header[2], header[3] = cfxTokenIDHi, cfxTokenIDLo, flags|cfxFlagSealed, cfxFillerByte
+	binary.BigEndian.PutUint64(header[cfxSeqNumOffset:], c.sender)
 	plaintext := make([]byte, len(message)+len(header))
 	copy(plaintext, message)
 	copy(plaintext[len(message):], header[:])
@@ -91,27 +101,36 @@ func (c *Initiator) Unwrap(encoded []byte) ([]byte, error) {
 		return nil, c.sealFailure("invalid state, token size or exhausted receiver sequence")
 	}
 	key, flags := c.messageKey()
-	header := encoded[:16]
-	if header[0] != 5 || header[1] != 4 || header[2] != flags|3 || header[3] != 255 || binary.BigEndian.Uint64(header[8:]) != c.receiver {
+	header := encoded[:cfxHeaderLen]
+	if header[0] != cfxTokenIDHi || header[1] != cfxTokenIDLo ||
+		header[2] != flags|cfxFlagAcceptor || header[3] != cfxFillerByte ||
+		binary.BigEndian.Uint64(header[cfxSeqNumOffset:]) != c.receiver {
 		return nil, c.sealFailure("invalid confidentiality, direction, subkey or sequence")
 	}
-	body := bytes.Clone(encoded[16:])
+	// Allocate a single buffer for decryption, applying RFC 4121 §4.2.5 left
+	// rotation directly on copy when RRC is non-zero.
+	encBody := encoded[cfxHeaderLen:]
+	body := make([]byte, len(encBody))
 	defer clear(body)
-	rotation := int(binary.BigEndian.Uint16(header[6:8])) % len(body)
-	if rotation != 0 {
-		copy(body, append(bytes.Clone(body[rotation:]), body[:rotation]...))
+	rotation := int(binary.BigEndian.Uint16(header[cfxRRCOffset:cfxSeqNumOffset])) % len(encBody)
+	if rotation == 0 {
+		copy(body, encBody)
+	} else {
+		n := copy(body, encBody[rotation:])
+		copy(body[n:], encBody[:rotation])
 	}
 	plaintext, err := crypto.DecryptMessage(body, key, keyusage.GSSAPI_ACCEPTOR_SEAL)
 	defer clear(plaintext)
 	if err != nil {
 		return nil, c.sealFailure("message integrity verification failed")
 	}
-	extra := int(binary.BigEndian.Uint16(header[4:6]))
-	expected := bytes.Clone(header)
-	expected[6], expected[7] = 0, 0
-	if len(plaintext) <= 16+extra || !bytes.Equal(plaintext[len(plaintext)-16:], expected) {
+	extra := int(binary.BigEndian.Uint16(header[cfxECOffset:cfxRRCOffset]))
+	var expected [cfxHeaderLen]byte
+	copy(expected[:], header)
+	expected[cfxRRCOffset], expected[cfxRRCOffset+1] = 0, 0
+	if len(plaintext) <= cfxHeaderLen+extra || !bytes.Equal(plaintext[len(plaintext)-cfxHeaderLen:], expected[:]) {
 		return nil, c.sealFailure("encrypted header or padding mismatch")
 	}
 	c.receiver++
-	return bytes.Clone(plaintext[:len(plaintext)-16-extra]), nil
+	return bytes.Clone(plaintext[:len(plaintext)-cfxHeaderLen-extra]), nil
 }

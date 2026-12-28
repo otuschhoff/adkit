@@ -478,10 +478,10 @@ func appendRangedBytes(dst, raw [][]byte, maxValues int) ([][]byte, error) {
 }
 
 func appendRangedStrings(dst []string, raw [][]byte, maxValues int) ([]string, error) {
-	dst = slices.Grow(dst, len(raw))
 	if len(dst)+len(raw) > maxValues {
 		return nil, fmt.Errorf("%w: value count exceeds cap %d", ErrRangedLimitExceeded, maxValues)
 	}
+	dst = slices.Grow(dst, len(raw))
 	for _, value := range raw {
 		s := string(value)
 		if !utf8.ValidString(s) || strings.ContainsAny(s, "\x00\r\n") {

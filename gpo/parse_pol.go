@@ -165,14 +165,14 @@ func formatPOLValue(regType uint32, valBytes []byte) (string, string) {
 	case RegBinary:
 		return RegTypeBinary, hex.EncodeToString(valBytes)
 	case RegDWORD:
-		if len(valBytes) >= polUint32Size {
+		if len(valBytes) == polUint32Size {
 			return RegTypeDWORD, strconv.FormatUint(uint64(binary.LittleEndian.Uint32(valBytes)), decimalBase)
 		}
 		return RegTypeDWORD, hex.EncodeToString(valBytes)
 	case RegMultiSZ:
 		return RegTypeMultiSZ, strings.ReplaceAll(decodeUTF16LE(valBytes), "\x00", "\n")
 	case RegQWORD:
-		if len(valBytes) >= polUint64Size {
+		if len(valBytes) == polUint64Size {
 			return RegTypeQWORD, strconv.FormatUint(binary.LittleEndian.Uint64(valBytes), decimalBase)
 		}
 		return RegTypeQWORD, hex.EncodeToString(valBytes)
@@ -221,10 +221,19 @@ func EncodeRegistryPOL(settings []RegistrySetting) ([]byte, error) {
 func encodePOLValue(typeName, valueData string) (uint32, []byte, error) {
 	switch strings.ToUpper(strings.TrimSpace(typeName)) {
 	case "", RegTypeSZ:
+		if strings.ContainsRune(valueData, 0) {
+			return 0, nil, fmt.Errorf("%w: REG_SZ value must not contain NUL", ErrMalformed)
+		}
 		return RegSZ, appendPOLUTF16Z(nil, valueData), nil
 	case RegTypeExpandSZ:
+		if strings.ContainsRune(valueData, 0) {
+			return 0, nil, fmt.Errorf("%w: REG_EXPAND_SZ value must not contain NUL", ErrMalformed)
+		}
 		return RegExpandSZ, appendPOLUTF16Z(nil, valueData), nil
 	case RegTypeMultiSZ:
+		if strings.ContainsRune(valueData, 0) {
+			return 0, nil, fmt.Errorf("%w: REG_MULTI_SZ value must not contain NUL", ErrMalformed)
+		}
 		return RegMultiSZ, encodePOLMultiSZ(valueData), nil
 	case RegTypeBinary:
 		raw, err := hex.DecodeString(strings.TrimSpace(valueData))
@@ -250,6 +259,9 @@ func encodePOLValue(typeName, valueData string) (uint32, []byte, error) {
 }
 
 func encodePOLMultiSZ(valueData string) []byte {
+	if valueData == "" {
+		return binary.LittleEndian.AppendUint16(nil, 0)
+	}
 	var out []byte
 	for part := range strings.SplitSeq(valueData, "\n") {
 		out = appendPOLUTF16Z(out, part)

@@ -37,10 +37,24 @@ func TestParseAndEncodeSIDRoundTrip(t *testing.T) {
 		}
 	}
 
-	// Hex authority form per MS-DTYP (e.g. > 32-bit authority)
+	// Hex authority form per MS-DTYP §2.4.2.1: authorities > 32 bits format as 0x + 12 hex digits.
 	hexSID, err := secdesc.ParseSID("S-1-0x010203040506-1")
-	if err != nil || hexSID.String() != "S-1-1108152157446-1" {
+	if err != nil || hexSID.String() != "S-1-0x010203040506-1" {
 		t.Fatalf("hex authority ParseSID = %v, %v", hexSID, err)
+	}
+	// Boundary: 32-bit max stays decimal; 2^32 switches to 12-digit hex.
+	maxDec, err := secdesc.ParseSID("S-1-4294967295-7")
+	if err != nil || maxDec.String() != "S-1-4294967295-7" {
+		t.Fatalf("32-bit max SID = %v, %v", maxDec, err)
+	}
+	minHex, err := secdesc.ParseSID("S-1-0x100000000-7")
+	if err != nil || minHex.String() != "S-1-0x000100000000-7" {
+		t.Fatalf("2^32 SID = %v, %v", minHex, err)
+	}
+	// Re-parsing canonical hex SID output round-trips identically.
+	reparsed, err := secdesc.ParseSID(minHex.String())
+	if err != nil || !reflect.DeepEqual(reparsed, minHex) {
+		t.Fatalf("reparse hex SID = (%+v, %v), want %+v", reparsed, err, minHex)
 	}
 
 	for _, bad := range []string{
@@ -222,5 +236,34 @@ func TestEncodeEmptyAndNullDACL(t *testing.T) {
 	// Invalid revision rejected.
 	if _, err := secdesc.Encode(secdesc.SecurityDescriptor{Revision: 2}); !errors.Is(err, secdesc.ErrMalformed) {
 		t.Fatalf("bad revision err = %v, want ErrMalformed", err)
+	}
+
+	// [MS-DTYP] §2.4.5: explicit ACL revision 2 cannot encode object ACEs.
+	sys, err := secdesc.ParseSID("S-1-5-18")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := secdesc.Encode(secdesc.SecurityDescriptor{
+		DACL: &secdesc.ACL{
+			Revision: 2,
+			ACEs: []secdesc.ACE{
+				{Type: secdesc.ACETypeAccessAllowedObject, AccessMask: 0x10, SID: sys},
+			},
+		},
+	}); !errors.Is(err, secdesc.ErrMalformed) {
+		t.Fatalf("ACL rev 2 with object ACE err = %v, want ErrMalformed", err)
+	}
+
+	// Non-callback standard and object ACEs must reject ApplicationData on encode.
+	for _, aceType := range []uint8{secdesc.ACETypeAccessAllowed, secdesc.ACETypeAccessAllowedObject} {
+		if _, err := secdesc.Encode(secdesc.SecurityDescriptor{
+			DACL: &secdesc.ACL{
+				ACEs: []secdesc.ACE{
+					{Type: aceType, AccessMask: 0x10, SID: sys, ApplicationData: []byte{1, 2, 3, 4}},
+				},
+			},
+		}); !errors.Is(err, secdesc.ErrMalformed) {
+			t.Fatalf("non-callback ACE 0x%02x with ApplicationData err = %v, want ErrMalformed", aceType, err)
+		}
 	}
 }

@@ -53,4 +53,15 @@ func TestFormatAttribute(t *testing.T) {
 	if f, _ := syntax.FormatAttribute("whenCreated", []byte("20260601100000.0Z"), now); !strings.Contains(f, "2026-06-01 10:00:00 UTC (2h ago)") {
 		t.Fatalf("whenCreated = %q", f)
 	}
+	// Unsigned and signed 32-bit decimal representations must both decode for systemFlags and groupType.
+	for _, raw := range []string{"-2147483648", "2147483648"} {
+		if f, _ := syntax.FormatAttribute("systemFlags", []byte(raw), now); !strings.Contains(f, "DISALLOW_DELETE") {
+			t.Fatalf("FormatAttribute(systemFlags, %s) = %q, want DISALLOW_DELETE", raw, f)
+		}
+	}
+	for _, raw := range []string{"-2147483646", "2147483650"} {
+		if f, _ := syntax.FormatAttribute("groupType", []byte(raw), now); !strings.Contains(f, "GLOBAL") || !strings.Contains(f, "SECURITY") {
+			t.Fatalf("FormatAttribute(groupType, %s) = %q, want GLOBAL | SECURITY", raw, f)
+		}
+	}
 }

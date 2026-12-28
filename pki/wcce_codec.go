@@ -443,11 +443,16 @@ func CRLPublishStatusName(status uint32) string {
 		{cpfFTPError, "FTPError"},
 		{cpfHTTPError, "HTTPError"},
 	}
-	parts := make([]string, 0, len(bits))
+	parts := make([]string, 0, len(bits)+1)
+	var known uint32
 	for _, b := range bits {
+		known |= b.mask
 		if status&b.mask != 0 {
 			parts = append(parts, b.name)
 		}
+	}
+	if rem := status &^ known; rem != 0 && len(parts) > 0 {
+		parts = append(parts, fmt.Sprintf("0x%x", rem))
 	}
 	if len(parts) == 0 {
 		return fmt.Sprintf("0x%08x", status)
@@ -489,7 +494,9 @@ func encodeUTF16LEBlob(s string) (*wcce.CertTransportBlob, error) {
 }
 
 func readNullTerminatedUTF16LE(b []byte) string {
-	end := len(b)
+	// Round down to an even byte boundary so an odd trailing byte on an
+	// unterminated wire buffer does not cause UTF-16LE decoding to fail completely.
+	end := len(b) &^ 1
 	for i := 0; i+1 < len(b); i += 2 {
 		if b[i] == 0 && b[i+1] == 0 {
 			end = i

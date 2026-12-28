@@ -93,17 +93,28 @@ type SID struct {
 	SubAuthorities      []uint32
 }
 
-// String formats s in standard S-1-... notation.
+// String formats s in canonical [MS-DTYP] §2.4.2.1 S-1-... notation.
+// Identifier authorities exceeding 32 bits (IdentifierAuthority[0] != 0 or
+// IdentifierAuthority[1] != 0) are formatted as "0x" followed by 12 lowercase
+// hex digits, matching Windows ConvertSidToStringSid.
 func (s SID) String() string {
-	var auth uint64
-	for _, b := range s.IdentifierAuthority {
-		auth = (auth << bitsPerByte) | uint64(b)
-	}
+	const hexDigits = "0123456789abcdef"
 	var stack [96]byte
 	buf := append(stack[:0], 'S', '-')
 	buf = strconv.AppendUint(buf, uint64(s.Revision), decimalBase)
 	buf = append(buf, '-')
-	buf = strconv.AppendUint(buf, auth, decimalBase)
+	if s.IdentifierAuthority[0] != 0 || s.IdentifierAuthority[1] != 0 {
+		buf = append(buf, '0', 'x')
+		for _, b := range s.IdentifierAuthority {
+			buf = append(buf, hexDigits[b>>4], hexDigits[b&0x0f])
+		}
+	} else {
+		var auth uint64
+		for _, b := range s.IdentifierAuthority {
+			auth = (auth << bitsPerByte) | uint64(b)
+		}
+		buf = strconv.AppendUint(buf, auth, decimalBase)
+	}
 	for _, sub := range s.SubAuthorities {
 		buf = append(buf, '-')
 		buf = strconv.AppendUint(buf, uint64(sub), decimalBase)
@@ -199,10 +210,12 @@ func Decode(raw []byte) (SecurityDescriptor, error) {
 	if err := decodeOptionalSID(raw, offsetGroup, &sd.Group); err != nil {
 		return SecurityDescriptor{}, fmt.Errorf("group sid: %w", err)
 	}
-	if err := decodeOptionalACL(raw, offsetSACL, &sd.SACL); err != nil {
+	// [MS-DTYP] §2.4.6: OffsetSacl and OffsetDacl are valid only when their
+	// respective Present control flags (SP/DP) are set; otherwise ignore them.
+	if err := decodeOptionalACL(raw, offsetSACL, control&ControlSACLPresent != 0, &sd.SACL); err != nil {
 		return SecurityDescriptor{}, fmt.Errorf("sacl: %w", err)
 	}
-	if err := decodeOptionalACL(raw, offsetDACL, &sd.DACL); err != nil {
+	if err := decodeOptionalACL(raw, offsetDACL, control&ControlDACLPresent != 0, &sd.DACL); err != nil {
 		return SecurityDescriptor{}, fmt.Errorf("dacl: %w", err)
 	}
 	return sd, nil
@@ -262,7 +275,10 @@ func decodeOptionalSID(raw []byte, offset uint32, dest **SID) error {
 	return nil
 }
 
-func decodeOptionalACL(raw []byte, offset uint32, dest **ACL) error {
+func decodeOptionalACL(raw []byte, offset uint32, present bool, dest **ACL) error {
+	if !present {
+		return nil
+	}
 	sub, ok, err := sliceAtOffset(raw, offset)
 	if err != nil || !ok {
 		return err
@@ -347,7 +363,10 @@ func decodeStandardACE(ace ACE, body []byte) (ACE, error) {
 		return ACE{}, err
 	}
 	ace.SID = sid
-	if rem := body[4+consumed:]; len(rem) > 0 && isCallbackACE(ace.Type) {
+	if rem := body[4+consumed:]; len(rem) > 0 {
+		if !isCallbackACE(ace.Type) {
+			return ACE{}, fmt.Errorf("%w: standard ace type 0x%02x has %d unexpected trailing bytes", ErrMalformed, ace.Type, len(rem))
+		}
 		ace.ApplicationData = slices.Clone(rem)
 	}
 	return ace, nil
@@ -374,7 +393,10 @@ func decodeObjectACE(ace ACE, body []byte) (ACE, error) {
 		return ACE{}, err
 	}
 	ace.SID = sid
-	if rem := body[pos+consumed:]; len(rem) > 0 && isCallbackACE(ace.Type) {
+	if rem := body[pos+consumed:]; len(rem) > 0 {
+		if !isCallbackACE(ace.Type) {
+			return ACE{}, fmt.Errorf("%w: object ace type 0x%02x has %d unexpected trailing bytes", ErrMalformed, ace.Type, len(rem))
+		}
 		ace.ApplicationData = slices.Clone(rem)
 	}
 	return ace, nil

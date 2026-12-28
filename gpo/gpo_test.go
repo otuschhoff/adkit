@@ -33,6 +33,27 @@ func TestRegistryPOLStrictValidation(t *testing.T) {
 			t.Fatalf("ParseFile did not report malformed policy: %v", err)
 		}
 	}
+
+	// Empty REG_MULTI_SZ encodes as a single UTF-16LE NUL terminator and round-trips to "".
+	multiEmpty, err := gpo.EncodeRegistryPOL([]gpo.RegistrySetting{
+		{Key: `Software\App`, ValueName: "List", ValueData: "", Type: gpo.RegTypeMultiSZ},
+	})
+	if err != nil {
+		t.Fatalf("EncodeRegistryPOL(empty MULTI_SZ): %v", err)
+	}
+	parsedMulti, err := gpo.ParseRegistryPOLStrict(multiEmpty, gpo.ScopeComputer)
+	if err != nil || len(parsedMulti) != 1 || parsedMulti[0].ValueData != "" {
+		t.Fatalf("empty MULTI_SZ round-trip = (%+v, %v)", parsedMulti, err)
+	}
+
+	// Embedded NUL in string registry values must be rejected on encode.
+	for _, typ := range []string{gpo.RegTypeSZ, gpo.RegTypeExpandSZ, gpo.RegTypeMultiSZ} {
+		if _, err := gpo.EncodeRegistryPOL([]gpo.RegistrySetting{
+			{Key: `Software\App`, ValueName: "Bad", ValueData: "a\x00b", Type: typ},
+		}); !errors.Is(err, gpo.ErrMalformed) {
+			t.Fatalf("EncodeRegistryPOL(%s with NUL) err = %v, want ErrMalformed", typ, err)
+		}
+	}
 }
 
 func TestGPPXMLStructuralLimits(t *testing.T) {

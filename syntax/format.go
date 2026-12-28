@@ -181,11 +181,11 @@ func formatKnownTextAttr(lower, text string, now time.Time) (string, bool) {
 }
 
 func formatSyntaxBitmask(text string, decode func(uint32) []string) (string, bool) {
-	n, err := strconv.ParseUint(text, decimalBase, uint32BitSize)
-	if err != nil {
+	n, ok := parseADUint32String(text)
+	if !ok {
 		return "", false
 	}
-	names := decode(uint32(n))
+	names := decode(n)
 	if len(names) == 0 {
 		return text, true
 	}
@@ -220,11 +220,11 @@ func formatTextMessagingState(text string) (string, bool) {
 }
 
 func formatSystemFlags(text string) (string, bool) {
-	n, err := strconv.ParseInt(text, decimalBase, uint32BitSize)
-	if err != nil {
+	n, ok := parseADUint32String(text)
+	if !ok {
 		return "", false
 	}
-	names := DecodeSystemFlags(uint32(n)) //nolint:gosec // AD stores systemFlags as a signed 32-bit bitmask.
+	names := DecodeSystemFlags(n)
 	if len(names) == 0 {
 		return text, true
 	}
@@ -232,11 +232,11 @@ func formatSystemFlags(text string) (string, bool) {
 }
 
 func formatGroupType(text string) (string, bool) {
-	n, err := strconv.ParseInt(text, decimalBase, uint32BitSize)
-	if err != nil {
+	n, ok := parseADUint32String(text)
+	if !ok {
 		return "", false
 	}
-	return strings.Join(DecodeGroupTypeLabels(uint32(n)), " | "), true //nolint:gosec // AD stores groupType as a signed 32-bit bitmask.
+	return strings.Join(DecodeGroupTypeLabels(n), " | "), true
 }
 
 func formatSAMAccountType(text string) (string, bool) {

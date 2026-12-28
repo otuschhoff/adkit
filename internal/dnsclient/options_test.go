@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net"
 	"testing"
+
+	"golang.org/x/net/dns/dnsmessage"
 )
 
 func TestNegativeCacheableChecksEveryCause(t *testing.T) {
@@ -30,5 +32,23 @@ func TestNegativeCacheableChecksEveryCause(t *testing.T) {
 				t.Errorf("NegativeCacheable(%v) = %t, want %t", tt.err, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestResponseErrorHandlesNilAndEmptyQuestions(t *testing.T) {
+	t.Parallel()
+
+	var dnsErr *net.DNSError
+	if err := ResponseError(nil); !errors.As(err, &dnsErr) || !dnsErr.IsTemporary {
+		t.Fatalf("ResponseError(nil) = %v, want temporary DNSError", err)
+	}
+	if err := ResponseError(&dnsmessage.Message{Header: dnsmessage.Header{RCode: dnsmessage.RCodeSuccess}}); err != nil {
+		t.Fatalf("ResponseError(Success, no questions) = %v, want nil", err)
+	}
+	if err := ResponseError(&dnsmessage.Message{Header: dnsmessage.Header{RCode: dnsmessage.RCodeNameError}}); !errors.As(err, &dnsErr) || !dnsErr.IsNotFound || dnsErr.Name != "" {
+		t.Fatalf("ResponseError(NXDOMAIN, no questions) = %v", err)
+	}
+	if err := ResponseError(&dnsmessage.Message{Header: dnsmessage.Header{RCode: dnsmessage.RCodeServerFailure}}); !errors.As(err, &dnsErr) || !dnsErr.IsTemporary || dnsErr.Name != "" {
+		t.Fatalf("ResponseError(SERVFAIL, no questions) = %v", err)
 	}
 }

@@ -258,11 +258,16 @@ func encodeACL(acl ACL) ([]byte, error) {
 		return nil, fmt.Errorf("%w: ace count %d exceeds uint16", ErrMalformed, len(acl.ACEs))
 	}
 	rev := acl.Revision
+	minRev := defaultACLRevision(acl.ACEs)
 	if rev == 0 {
-		rev = defaultACLRevision(acl.ACEs)
+		rev = minRev
 	}
 	if rev != aclRevisionStd && rev != aclRevisionDS {
 		return nil, fmt.Errorf("%w: unsupported acl revision %d", ErrMalformed, rev)
+	}
+	// [MS-DTYP] §2.4.5: ACLs containing object-specific ACEs require ACL_REVISION_DS (4).
+	if rev < minRev {
+		return nil, fmt.Errorf("%w: acl revision %d cannot encode object aces (requires revision %d)", ErrMalformed, rev, minRev)
 	}
 
 	const avgACESize = 36
@@ -327,7 +332,10 @@ func appendStandardACEBody(dst []byte, ace ACE) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if isCallbackACE(ace.Type) && len(ace.ApplicationData) > 0 {
+	if len(ace.ApplicationData) > 0 {
+		if !isCallbackACE(ace.Type) {
+			return nil, fmt.Errorf("%w: non-callback ace type 0x%02x cannot carry application data", ErrMalformed, ace.Type)
+		}
 		dst = append(dst, ace.ApplicationData...)
 	}
 	return dst, nil
@@ -353,7 +361,10 @@ func appendObjectACEBody(dst []byte, ace ACE) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if isCallbackACE(ace.Type) && len(ace.ApplicationData) > 0 {
+	if len(ace.ApplicationData) > 0 {
+		if !isCallbackACE(ace.Type) {
+			return nil, fmt.Errorf("%w: non-callback object ace type 0x%02x cannot carry application data", ErrMalformed, ace.Type)
+		}
 		dst = append(dst, ace.ApplicationData...)
 	}
 	return dst, nil

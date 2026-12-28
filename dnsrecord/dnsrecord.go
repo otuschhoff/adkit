@@ -434,8 +434,8 @@ func appendRDATA(dst []byte, rec Record) ([]byte, error) {
 		b := rec.Addr.As4()
 		return append(dst, b[:]...), nil
 	case TypeAAAA:
-		if !rec.Addr.Is6() || rec.Addr.Is4In6() {
-			return nil, fmt.Errorf("%w: AAAA record requires an IPv6 address", ErrMalformed)
+		if !rec.Addr.Is6() || rec.Addr.Is4In6() || rec.Addr.Zone() != "" {
+			return nil, fmt.Errorf("%w: AAAA record requires an unzoned IPv6 address", ErrMalformed)
 		}
 		b := rec.Addr.As16()
 		return append(dst, b[:]...), nil

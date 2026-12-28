@@ -45,8 +45,7 @@ func (owner *Owner) probe(ctx context.Context, hosts map[string]host, qualified 
 					results <- probeResult{candidate: current, err: ctx.Err()}
 					continue
 				}
-				err := owner.qualify(dnswire.WithControl(ctx, owner.budget, hints), current.address)
-				results <- probeResult{candidate: current, at: owner.options.Now(), err: err}
+				results <- owner.probeOne(ctx, current, hints)
 			}
 		})
 	}
@@ -59,9 +58,25 @@ func (owner *Owner) probe(ctx context.Context, hosts map[string]host, qualified 
 	return outcomes
 }
 
+//nolint:nonamedreturns // Recover panics from clock or transport hooks inside probe workers.
+func (owner *Owner) probeOne(ctx context.Context, current candidate, hints *dnswire.TTLHints) (res probeResult) {
+	res = probeResult{candidate: current}
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			res.err = fmt.Errorf("probe %s panicked: %v", current.address, recovered)
+		}
+	}()
+	res.err = owner.qualify(dnswire.WithControl(ctx, owner.budget, hints), current.address)
+	res.at = owner.options.Now()
+	return res
+}
+
 func (owner *Owner) selectProbeCandidates(hosts map[string]host, qualified map[netip.AddrPort]Server) []candidate {
 	known, unverified := owner.probeCandidates(hosts, qualified)
 	limit := owner.options.DNS.MaxServers
+	if limit <= 0 {
+		return nil
+	}
 	// Reserve one slot for rotating unverified addresses even when a healthy
 	// preferred pool fills the selection limit.
 	if len(unverified) > 0 && len(known) >= limit {

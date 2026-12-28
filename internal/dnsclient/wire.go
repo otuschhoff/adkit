@@ -257,15 +257,22 @@ func TTL(message *dnsmessage.Message, negativeLimit time.Duration) time.Duration
 
 // ResponseError maps unsuccessful DNS response codes to lookup errors.
 func ResponseError(message *dnsmessage.Message) error {
+	if message == nil {
+		return &net.DNSError{Err: "malformed DNS response", IsTemporary: true}
+	}
+	var name string
+	if len(message.Questions) > 0 {
+		name = message.Questions[0].Name.String()
+	}
 	switch message.RCode {
 	case dnsmessage.RCodeSuccess:
 		return nil
 	case dnsmessage.RCodeNameError:
-		return &net.DNSError{Err: "no such host", Name: message.Questions[0].Name.String(), IsNotFound: true}
+		return &net.DNSError{Err: "no such host", Name: name, IsNotFound: true}
 	case dnsmessage.RCodeFormatError, dnsmessage.RCodeServerFailure, dnsmessage.RCodeNotImplemented, dnsmessage.RCodeRefused:
 		// Treat other defined and unknown response codes alike.
 	}
-	return &net.DNSError{Err: fmt.Sprintf("DNS response code %d", message.RCode), Name: message.Questions[0].Name.String(), IsTemporary: true}
+	return &net.DNSError{Err: fmt.Sprintf("DNS response code %d", message.RCode), Name: name, IsTemporary: true}
 }
 
 // ResolveDNS resolves an IN question, sharing cache misses with other callers.

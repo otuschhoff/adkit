@@ -4,6 +4,7 @@ package endpointdial
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"sync"
 	"time"
@@ -98,12 +99,26 @@ func dialAddresses(
 		if ctx.Err() != nil {
 			return
 		}
-		conn, err := dial(ctx, network, target)
-		if conn == nil && err == nil {
-			err = errors.New("dialer returned no connection")
-		}
-		results <- dialResult{connection: conn, err: err}
+		results <- invokeDial(ctx, network, target, dial)
 	}
+}
+
+//nolint:nonamedreturns // Recover panicking dialer callbacks into dialResult.err inside worker goroutines.
+func invokeDial(
+	ctx context.Context,
+	network, target string,
+	dial func(context.Context, string, string) (net.Conn, error),
+) (res dialResult) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			res = dialResult{err: fmt.Errorf("dial %s %q panicked: %v", network, target, recovered)}
+		}
+	}()
+	conn, err := dial(ctx, network, target)
+	if conn == nil && err == nil {
+		err = errors.New("dialer returned no connection")
+	}
+	return dialResult{connection: conn, err: err}
 }
 
 func selectConnection(ctx context.Context, results <-chan dialResult, count int) (dialResult, error) {

@@ -66,7 +66,7 @@ func (dn *DN) CanonicalString() string {
 			}
 			writeASCIIFold(&b, attr.Type)
 			b.WriteByte('=')
-			b.WriteString(EscapeDNValue(attr.Value))
+			writeEscapedDNValue(&b, attr.Value)
 		}
 	}
 	return b.String()
@@ -276,7 +276,7 @@ func DomainBaseDNString(dnsDomain string) (string, error) {
 		}
 		first = false
 		b.WriteString("DC=")
-		b.WriteString(EscapeDNValue(label))
+		writeEscapedDNValue(&b, label)
 	}
 	return b.String(), nil
 }
@@ -349,11 +349,24 @@ func EscapeDNValue(value string) string {
 	}
 	var b strings.Builder
 	b.Grow(len(value) + dnEscapeGrowSlack)
+	writeEscapedDNValueFrom(&b, value, first)
+	return b.String()
+}
+
+func writeEscapedDNValue(b *strings.Builder, value string) {
+	first := firstDNByteNeedingEscape(value)
+	if first < 0 {
+		b.WriteString(value)
+		return
+	}
+	writeEscapedDNValueFrom(b, value, first)
+}
+
+func writeEscapedDNValueFrom(b *strings.Builder, value string, first int) {
 	b.WriteString(value[:first])
 	for i := first; i < len(value); i++ {
-		writeEscapedDNByte(&b, value[i], i, len(value))
+		writeEscapedDNByte(b, value[i], i, len(value))
 	}
-	return b.String()
 }
 
 func firstDNByteNeedingEscape(value string) int {
@@ -424,7 +437,7 @@ func FormatRDNs(rdns []RelativeDN) string {
 			}
 			writeASCIIFold(&b, attr.Type)
 			b.WriteByte('=')
-			b.WriteString(EscapeDNValue(attr.Value))
+			writeEscapedDNValue(&b, attr.Value)
 		}
 	}
 	return b.String()

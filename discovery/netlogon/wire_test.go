@@ -111,6 +111,32 @@ func TestCLDAPEXMalformedNamesAndFields(t *testing.T) {
 	if response, err := parseNetlogonResponse(oversizedName); err == nil || response != nil {
 		t.Fatal("decompressed name limit not enforced")
 	}
+
+	// RFC 1035 §2.3.4 / [MS-ADTS] §6.3.1.9 wire-length boundary:
+	// 3*64 + 62 + 1 = 255 wire bytes (253 textual chars) must succeed;
+	// 3*64 + 63 + 1 = 256 wire bytes (254 textual chars) must fail.
+	buildBoundaryName := func(lastLabelLen int) []byte {
+		var name []byte
+		for range 3 {
+			name = append(name, 63)
+			name = append(name, bytes.Repeat([]byte{'a'}, 63)...)
+		}
+		name = append(name, byte(lastLabelLen))
+		name = append(name, bytes.Repeat([]byte{'b'}, lastLabelLen)...)
+		name = append(name, 0)
+		return name
+	}
+	var bounds offsetSet
+	okWire := append(bytes.Clone(cldapEXFixture(t)[:24]), buildBoundaryName(61)...)
+	gotName, nextPos, err := netlogonName(okWire, 24, &bounds)
+	if err != nil || len(gotName) != 253 || nextPos != len(okWire) {
+		t.Fatalf("255-byte wire name (253 textual) failed: len=%d next=%d err=%v", len(gotName), nextPos, err)
+	}
+	var boundsOver offsetSet
+	overWire := append(bytes.Clone(cldapEXFixture(t)[:24]), buildBoundaryName(62)...)
+	if name, _, err := netlogonName(overWire, 24, &boundsOver); err == nil {
+		t.Fatalf("256-byte wire name (254 textual) unexpectedly succeeded: len=%d", len(name))
+	}
 }
 
 func TestCLDAPEXValidProfilesAndUnicode(t *testing.T) {

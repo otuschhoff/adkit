@@ -306,6 +306,19 @@ func TestFanOutBoundedConcurrencyAndPerEndpointSerialization(t *testing.T) {
 	if repErr == nil {
 		t.Fatal("expected error from panicking replication probe")
 	}
+
+	// EndpointLocker unlock callbacks must be idempotent (calling twice must not
+	// deadlock or release another holder's lock).
+	locker := &adclient.EndpointLocker{}
+	unlock1 := locker.Lock(ep1)
+	unlock1()
+	unlock1() // Must be a no-op, not block forever.
+	unlock2, err := locker.LockContext(t.Context(), ep1)
+	if err != nil {
+		t.Fatalf("LockContext after double-unlock: %v", err)
+	}
+	unlock2()
+	unlock2() // Must also be idempotent.
 }
 
 type staticDiscoveryResolver struct {
