@@ -141,3 +141,65 @@ func ValidateSPN(raw string) (string, error) {
 	}
 	return spn, nil
 }
+
+// NormalizePrincipalAndRealm parses optional principal ("user" or "user@REALM")
+// and explicit realm inputs (commonly supplied together in CLI flags or SQL
+// DSNs) into a trimmed bare principal name (without "@REALM") and a validated
+// uppercase Kerberos realm.
+//
+// Special cases and fail-closed rules:
+//   - Both empty ("", "") -> ("", "", nil), allowing keytab/ccache/SSPI auto-discovery.
+//   - Realm-only ("", "corp.example.com") -> ("", "CORP.EXAMPLE.COM", nil).
+//   - Principal with embedded realm ("svc@corp.example.com", "") -> ("svc", "CORP.EXAMPLE.COM", nil).
+//   - Both provided with matching realms (case-insensitive) -> ("svc", "CORP.EXAMPLE.COM", nil).
+//   - Conflicting realms ("svc@other.com", "CORP.EXAMPLE.COM") -> error.
+//   - Malformed principals ("svc@", "@CORP.EXAMPLE.COM", "a@b@c", control/whitespace
+//     characters, or empty slash components such as "svc//host") -> error.
+func NormalizePrincipalAndRealm(rawPrincipal, rawRealm string) (string, string, error) {
+	if strings.ContainsAny(rawPrincipal, "\r\n\x00\\") {
+		return "", "", errors.New("invalid Kerberos principal")
+	}
+	principal := strings.TrimSpace(rawPrincipal)
+	var realm string
+	if strings.TrimSpace(rawRealm) != "" {
+		validated, err := ValidateRealm(rawRealm)
+		if err != nil {
+			return "", "", err
+		}
+		realm = validated
+	}
+	if strings.Contains(principal, "@") {
+		name, embeddedRealm, _ := strings.Cut(principal, "@")
+		name = strings.TrimSpace(name)
+		if name == "" || strings.Contains(embeddedRealm, "@") {
+			return "", "", errors.New("invalid Kerberos principal")
+		}
+		validatedEmbedded, err := ValidateRealm(embeddedRealm)
+		if err != nil {
+			return "", "", fmt.Errorf("invalid Kerberos principal realm: %w", err)
+		}
+		if realm != "" && !strings.EqualFold(validatedEmbedded, realm) {
+			return "", "", fmt.Errorf("kerberos principal realm %q does not match explicit realm %q", validatedEmbedded, realm)
+		}
+		principal = name
+		realm = validatedEmbedded
+	}
+	if principal != "" {
+		if err := validatePrincipalComponents(principal); err != nil {
+			return "", "", err
+		}
+	}
+	return principal, realm, nil
+}
+
+func validatePrincipalComponents(principal string) error {
+	if strings.ContainsAny(principal, " \t") {
+		return errors.New("invalid Kerberos principal")
+	}
+	for part := range strings.SplitSeq(principal, "/") {
+		if part == "" {
+			return errors.New("invalid Kerberos principal: empty component")
+		}
+	}
+	return nil
+}

@@ -143,6 +143,59 @@ func TestValidateRealmAndSPN(t *testing.T) {
 	}
 }
 
+func TestNormalizePrincipalAndRealm_Conformity(t *testing.T) {
+	t.Parallel()
+
+	okCases := []struct {
+		name      string
+		inPrinc   string
+		inRealm   string
+		wantPrinc string
+		wantRealm string
+	}{
+		{name: "both empty", inPrinc: "", inRealm: "", wantPrinc: "", wantRealm: ""},
+		{name: "realm only", inPrinc: " ", inRealm: " corp.example.test ", wantPrinc: "", wantRealm: "CORP.EXAMPLE.TEST"},
+		{name: "bare principal only", inPrinc: " svc_app ", inRealm: "", wantPrinc: "svc_app", wantRealm: ""},
+		{name: "bare principal + explicit realm", inPrinc: "svc_app", inRealm: "corp.example.test", wantPrinc: "svc_app", wantRealm: "CORP.EXAMPLE.TEST"},
+		{name: "UPN extracts realm", inPrinc: "svc_app@corp.example.test", inRealm: "", wantPrinc: "svc_app", wantRealm: "CORP.EXAMPLE.TEST"},
+		{name: "matching UPN + explicit realm case-insensitive", inPrinc: "svc_app@corp.example.test", inRealm: "CORP.EXAMPLE.TEST", wantPrinc: "svc_app", wantRealm: "CORP.EXAMPLE.TEST"},
+		{name: "multi-component service principal", inPrinc: "HTTP/web01.corp.example.test@corp.example.test", inRealm: "", wantPrinc: "HTTP/web01.corp.example.test", wantRealm: "CORP.EXAMPLE.TEST"},
+	}
+	for _, tc := range okCases {
+		gotP, gotR, err := kerberos.NormalizePrincipalAndRealm(tc.inPrinc, tc.inRealm)
+		if err != nil || gotP != tc.wantPrinc || gotR != tc.wantRealm {
+			t.Errorf("%s: NormalizePrincipalAndRealm(%q, %q) = (%q, %q, %v), want (%q, %q, nil)",
+				tc.name, tc.inPrinc, tc.inRealm, gotP, gotR, err, tc.wantPrinc, tc.wantRealm)
+		}
+	}
+
+	badCases := []struct {
+		name    string
+		inPrinc string
+		inRealm string
+	}{
+		{name: "trailing at with empty realm", inPrinc: "svc@", inRealm: ""},
+		{name: "leading at with empty name", inPrinc: "@CORP.EXAMPLE.TEST", inRealm: ""},
+		{name: "multiple at signs", inPrinc: "a@b@CORP.EXAMPLE.TEST", inRealm: ""},
+		{name: "conflicting realms", inPrinc: "svc@OTHER.EXAMPLE.TEST", inRealm: "CORP.EXAMPLE.TEST"},
+		{name: "invalid explicit realm", inPrinc: "svc", inRealm: "BAD REALM"},
+		{name: "invalid embedded realm", inPrinc: "svc@BAD/REALM", inRealm: ""},
+		{name: "whitespace in principal", inPrinc: "svc name", inRealm: "CORP.EXAMPLE.TEST"},
+		{name: "control char in principal", inPrinc: "svc\nname", inRealm: "CORP.EXAMPLE.TEST"},
+		{name: "NUL byte in principal", inPrinc: "svc\x00name", inRealm: "CORP.EXAMPLE.TEST"},
+		{name: "backslash escape in principal", inPrinc: `svc\name`, inRealm: "CORP.EXAMPLE.TEST"},
+		{name: "empty slash component", inPrinc: "HTTP//host.example.test", inRealm: "CORP.EXAMPLE.TEST"},
+		{name: "leading slash", inPrinc: "/host.example.test", inRealm: "CORP.EXAMPLE.TEST"},
+		{name: "trailing slash", inPrinc: "HTTP/", inRealm: "CORP.EXAMPLE.TEST"},
+	}
+	for _, tc := range badCases {
+		if p, r, err := kerberos.NormalizePrincipalAndRealm(tc.inPrinc, tc.inRealm); err == nil {
+			t.Errorf("%s: NormalizePrincipalAndRealm(%q, %q) unexpectedly succeeded: (%q, %q)",
+				tc.name, tc.inPrinc, tc.inRealm, p, r)
+		}
+	}
+}
+
 func TestTicketMetadataAssessStrengthAndSSPI(t *testing.T) {
 	t.Parallel()
 
