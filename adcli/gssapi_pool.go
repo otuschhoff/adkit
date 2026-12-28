@@ -42,9 +42,9 @@ type gssapiRuntime struct {
 	dnsCli   *addns.Client
 	spnTTL   time.Duration
 
-	spnMu      sync.Mutex
-	spnCache   map[string]cachedSPNEntry
-	lastUsedAt time.Time
+	spnMu    sync.Mutex
+	spnCache map[string]cachedSPNEntry
+	lastSeq  uint64
 
 	refMu   sync.Mutex
 	refs    int
@@ -78,6 +78,7 @@ type GSSAPIPool struct {
 
 	mu       sync.Mutex
 	closed   bool
+	touchSeq uint64
 	runtimes map[[sha256.Size]byte]*gssapiRuntime
 	inFlight map[[sha256.Size]byte]*gssapiRuntimeFlight
 }
@@ -192,7 +193,8 @@ func (p *GSSAPIPool) lookupOrStartFlight(key [sha256.Size]byte) (*gssapiRuntime,
 	}
 	if rt, ok := p.runtimes[key]; ok {
 		if rt.retain() {
-			rt.touch()
+			p.touchSeq++
+			rt.lastSeq = p.touchSeq
 			return rt, nil, false, nil
 		}
 		delete(p.runtimes, key)
@@ -232,7 +234,8 @@ func (p *GSSAPIPool) openAndStoreRuntime(
 		fl.err = kerberos.ErrClosed
 		evicted = rt
 	default:
-		rt.touch()
+		p.touchSeq++
+		rt.lastSeq = p.touchSeq
 		rt.retain()
 		p.runtimes[key] = rt
 		evicted = p.evictOldestLocked(key)
@@ -259,17 +262,16 @@ func (p *GSSAPIPool) evictOldestLocked(keepKey [sha256.Size]byte) *gssapiRuntime
 	var (
 		oldestKey [sha256.Size]byte
 		oldestRT  *gssapiRuntime
-		oldestAt  time.Time
+		oldestSeq uint64
 	)
 	for k, rt := range p.runtimes {
 		if k == keepKey {
 			continue
 		}
-		ts := rt.lastUsed()
-		if oldestRT == nil || ts.Before(oldestAt) {
+		if oldestRT == nil || rt.lastSeq < oldestSeq {
 			oldestKey = k
 			oldestRT = rt
-			oldestAt = ts
+			oldestSeq = rt.lastSeq
 		}
 	}
 	if oldestRT == nil {
@@ -340,18 +342,6 @@ func (rt *gssapiRuntime) markEvictedShouldClose() bool {
 		return true
 	}
 	return false
-}
-
-func (rt *gssapiRuntime) touch() {
-	rt.spnMu.Lock()
-	rt.lastUsedAt = time.Now()
-	rt.spnMu.Unlock()
-}
-
-func (rt *gssapiRuntime) lastUsed() time.Time {
-	rt.spnMu.Lock()
-	defer rt.spnMu.Unlock()
-	return rt.lastUsedAt
 }
 
 func (rt *gssapiRuntime) canonicalizeSPN(ctx context.Context, rawSPN string) string {
