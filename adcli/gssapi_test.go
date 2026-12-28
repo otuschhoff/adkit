@@ -144,7 +144,34 @@ func TestPlanGSSAPI_Conformity(t *testing.T) {
 		t.Fatalf("expected AD DNS plan with ForceDNSLookupKDC, got %+v", dnsPlan)
 	}
 
-	// 5. Validation errors fail closed.
+	// 5. DisableDNSFallback fails closed when ConfigFile lacks KDCs for the realm or conflicts with ForceDNSLookupKDC.
+	emptyRealmsINI := filepath.Join(t.TempDir(), "no_kdcs.ini")
+	if werr := os.WriteFile(emptyRealmsINI, []byte("[libdefaults]\n  default_realm = CORP.EXAMPLE.TEST\n  dns_lookup_kdc = false\n"), 0o600); werr != nil {
+		t.Fatal(werr)
+	}
+	if _, ferr := PlanGSSAPI(GSSAPIOptions{
+		ConfigFile:         emptyRealmsINI,
+		DisableDNSFallback: true,
+		Credentials:        CredentialConfig{Keytab: ktPath, InferKeytabPrincipal: true},
+	}); ferr == nil {
+		t.Fatal("expected DisableDNSFallback to fail closed when ConfigFile has no KDCs for realm")
+	}
+	if _, ferr := PlanGSSAPI(GSSAPIOptions{
+		ConfigFile:         iniPath,
+		ForceDNSLookupKDC:  true,
+		DisableDNSFallback: true,
+		Credentials:        CredentialConfig{Keytab: ktPath, InferKeytabPrincipal: true},
+	}); ferr == nil {
+		t.Fatal("expected mutually exclusive ForceDNSLookupKDC + DisableDNSFallback error")
+	}
+	if _, ferr := PlanGSSAPI(GSSAPIOptions{
+		DisableDNSFallback: true,
+		Credentials:        CredentialConfig{Keytab: ktPath, InferKeytabPrincipal: true},
+	}); ferr == nil {
+		t.Fatal("expected DisableDNSFallback without ConfigFile to fail closed")
+	}
+
+	// 6. Validation errors fail closed.
 	if _, err := PlanGSSAPI(GSSAPIOptions{Timeout: -time.Second}); err == nil {
 		t.Fatal("expected negative timeout error")
 	}

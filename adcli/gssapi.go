@@ -34,8 +34,13 @@ type GSSAPIOptions struct {
 	// [realms] KDCs are used directly unless ForceDNSLookupKDC is true.
 	ConfigFile string
 	// ForceDNSLookupKDC ignores static [realms] KDCs in ConfigFile and uses
-	// AD-aware DNS KDC discovery instead.
+	// AD-aware DNS KDC discovery instead. Mutually exclusive with
+	// DisableDNSFallback.
 	ForceDNSLookupKDC bool
+	// DisableDNSFallback forbids falling back to AD-aware DNS KDC discovery
+	// when ConfigFile defines no static KDCs for the target realm (failing
+	// closed instead). Mutually exclusive with ForceDNSLookupKDC.
+	DisableDNSFallback bool
 	// CanonicalizeSPN enables DNS CNAME canonicalization of the target SPN via
 	// [addns.CanonicalizeSPN] (using the owned AD-aware DNS client when
 	// available, falling back to OS DNS).
@@ -55,16 +60,29 @@ type GSSAPIPlan struct {
 	UseStaticKDCs bool
 }
 
+func validateGSSAPIPlanOptions(opts GSSAPIOptions, cfgPath string) error {
+	if opts.Timeout < 0 {
+		return errors.New("GSSAPI timeout must be non-negative")
+	}
+	if opts.ForceDNSLookupKDC && opts.DisableDNSFallback {
+		return errors.New("ForceDNSLookupKDC and DisableDNSFallback cannot both be true")
+	}
+	if opts.DisableDNSFallback && cfgPath == "" {
+		return errors.New("DisableDNSFallback requires ConfigFile with static KDCs")
+	}
+	return nil
+}
+
 // PlanGSSAPI validates opts, loads any explicit ConfigFile, resolves
 // credentials, and builds either a static-KDC or AD-DNS-discovered plan.
 // No network I/O is performed.
 func PlanGSSAPI(opts GSSAPIOptions) (GSSAPIPlan, error) {
-	if opts.Timeout < 0 {
-		return GSSAPIPlan{}, errors.New("GSSAPI timeout must be non-negative")
+	cfgPath := strings.TrimSpace(opts.ConfigFile)
+	if err := validateGSSAPIPlanOptions(opts, cfgPath); err != nil {
+		return GSSAPIPlan{}, err
 	}
 	clientCfg := opts.Client
 	credCfg := opts.Credentials
-	cfgPath := strings.TrimSpace(opts.ConfigFile)
 
 	var cfgFile kerberos.ConfigFile
 	if cfgPath != "" {
@@ -96,6 +114,9 @@ func PlanGSSAPI(opts GSSAPIOptions) (GSSAPIPlan, error) {
 				StaticOptions: credOpts,
 				UseStaticKDCs: true,
 			}, nil
+		}
+		if opts.DisableDNSFallback {
+			return GSSAPIPlan{}, fmt.Errorf("kerberos config file %q defines no KDCs for realm %q and DNS fallback is disabled", cfgPath, credOpts.Realm)
 		}
 	}
 
