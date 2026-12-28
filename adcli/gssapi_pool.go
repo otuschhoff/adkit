@@ -36,15 +36,22 @@ type cachedSPNEntry struct {
 	expiresAt time.Time
 }
 
-type gssapiRuntime struct {
-	adClient *adclient.Client
-	creds    *kerberos.Credentials
-	dnsCli   *addns.Client
-	spnTTL   time.Duration
+type spnCanonicalFlight struct {
+	done      chan struct{}
+	canonical string
+}
 
-	spnMu    sync.Mutex
-	spnCache map[string]cachedSPNEntry
-	lastSeq  uint64
+type gssapiRuntime struct {
+	adClient       *adclient.Client
+	creds          *kerberos.Credentials
+	dnsCli         *addns.Client
+	spnTTL         time.Duration
+	canonicalizeFn func(context.Context, *addns.Client, string) string
+
+	spnMu       sync.Mutex
+	spnCache    map[string]cachedSPNEntry
+	spnInFlight map[string]*spnCanonicalFlight
+	lastSeq     uint64
 
 	refMu   sync.Mutex
 	refs    int
@@ -328,9 +335,18 @@ func (rt *gssapiRuntime) release(ctx context.Context) {
 		rt.closed = true
 	}
 	rt.refMu.Unlock()
-	if shouldClose {
-		_ = rt.closeOwned(ctx)
+	if !shouldClose {
+		return
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, defaultGSSAPICloseTimeout)
+		defer cancel()
+	}
+	_ = rt.closeOwned(ctx)
 }
 
 func (rt *gssapiRuntime) markEvictedShouldClose() bool {
@@ -345,22 +361,76 @@ func (rt *gssapiRuntime) markEvictedShouldClose() bool {
 }
 
 func (rt *gssapiRuntime) canonicalizeSPN(ctx context.Context, rawSPN string) string {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	now := time.Now()
-	rt.spnMu.Lock()
-	if entry, ok := rt.spnCache[rawSPN]; ok && now.Before(entry.expiresAt) {
+	cached, fl, isOwner, lookupFn := rt.lookupOrStartSPNFlight(ctx, rawSPN, now)
+	if cached != "" {
+		return cached
+	}
+	if fl == nil {
+		return rawSPN
+	}
+	if !isOwner {
+		select {
+		case <-fl.done:
+			return fl.canonical
+		case <-ctx.Done():
+			return rawSPN
+		}
+	}
+	resolved := rawSPN
+	completed := false
+	defer func() {
+		rt.spnMu.Lock()
+		delete(rt.spnInFlight, rawSPN)
+		if completed {
+			if rt.spnCache == nil {
+				rt.spnCache = make(map[string]cachedSPNEntry)
+			} else if len(rt.spnCache) >= maxCachedSPNsPerRuntime {
+				clear(rt.spnCache)
+			}
+			rt.spnCache[rawSPN] = cachedSPNEntry{canonical: resolved, expiresAt: time.Now().Add(rt.spnTTL)}
+			fl.canonical = resolved
+		}
+		close(fl.done)
 		rt.spnMu.Unlock()
-		return entry.canonical
-	}
-	rt.spnMu.Unlock()
-
-	resolved := addns.CanonicalizeSPN(ctx, rt.dnsCli, rawSPN)
-	rt.spnMu.Lock()
-	if len(rt.spnCache) >= maxCachedSPNsPerRuntime {
-		clear(rt.spnCache)
-	}
-	rt.spnCache[rawSPN] = cachedSPNEntry{canonical: resolved, expiresAt: now.Add(rt.spnTTL)}
-	rt.spnMu.Unlock()
+	}()
+	// Decouple cancellation from the first caller so a canceled caller cannot
+	// poison the shared SPN lookup for concurrent waiters; addns.CanonicalizeSPN
+	// bounds DNS I/O internally.
+	resolved = lookupFn(context.WithoutCancel(ctx), rt.dnsCli, rawSPN)
+	completed = true
 	return resolved
+}
+
+func (rt *gssapiRuntime) lookupOrStartSPNFlight(
+	ctx context.Context,
+	rawSPN string,
+	now time.Time,
+) (string, *spnCanonicalFlight, bool, func(context.Context, *addns.Client, string) string) {
+	rt.spnMu.Lock()
+	defer rt.spnMu.Unlock()
+	if entry, ok := rt.spnCache[rawSPN]; ok && now.Before(entry.expiresAt) {
+		return entry.canonical, nil, false, nil
+	}
+	if ctx.Err() != nil {
+		return "", nil, false, nil
+	}
+	if fl, ok := rt.spnInFlight[rawSPN]; ok {
+		return "", fl, false, nil
+	}
+	if rt.spnInFlight == nil {
+		rt.spnInFlight = make(map[string]*spnCanonicalFlight)
+	}
+	fl := &spnCanonicalFlight{done: make(chan struct{}), canonical: rawSPN}
+	rt.spnInFlight[rawSPN] = fl
+	lookupFn := rt.canonicalizeFn
+	if lookupFn == nil {
+		lookupFn = addns.CanonicalizeSPN
+	}
+	return "", fl, true, lookupFn
 }
 
 func (rt *gssapiRuntime) closeOwned(ctx context.Context) error {

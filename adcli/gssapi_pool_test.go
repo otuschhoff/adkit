@@ -2,6 +2,7 @@ package adcli
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"net"
 	"os"
@@ -12,17 +13,109 @@ import (
 	"testing"
 	"time"
 
+	"github.com/otuschhoff/adkit/addns"
 	"github.com/otuschhoff/adkit/kerberos"
 	"github.com/otuschhoff/gokrb5/v9/types"
 )
 
-func TestGSSAPIInitiator_RejectsOversizedServerToken(t *testing.T) {
+func TestGSSAPIInitiator_RejectsOversizedAndOutOfOrderServerToken(t *testing.T) {
 	t.Parallel()
 
 	g := &GSSAPIInitiator{}
+	// Empty Step before InitialToken is a no-op.
+	if out, err := g.Step(nil); err != nil || out != nil {
+		t.Fatalf("Step(nil) before InitialToken = (%v, %v), want (nil, nil)", out, err)
+	}
+	// Non-empty Step before InitialToken must fail closed.
+	if _, err := g.Step([]byte{0x60, 0x01}); err == nil || !strings.Contains(err.Error(), "no active security context") {
+		t.Fatalf("expected fail-closed out-of-order Step rejection, got %v", err)
+	}
 	oversized := make([]byte, maxGSSAPITokenBytes+1)
 	if _, err := g.Step(oversized); err == nil || !strings.Contains(err.Error(), "exceeds") {
 		t.Fatalf("expected oversized Step rejection, got %v", err)
+	}
+}
+
+func TestGSSAPIPool_SPNCanonicalizationSingleflightCoalescing(t *testing.T) {
+	t.Parallel()
+
+	const (
+		rawSPN       = "MSSQLSvc/sql-alias.corp.example.test:1433"
+		canonicalSPN = "MSSQLSvc/sql01.corp.example.test:1433"
+		callers      = 12
+	)
+
+	var lookups atomic.Int32
+	entered := make(chan struct{})
+	gate := make(chan struct{})
+	var once sync.Once
+
+	rt := &gssapiRuntime{
+		spnTTL:   time.Minute,
+		spnCache: make(map[string]cachedSPNEntry),
+		canonicalizeFn: func(_ context.Context, _ *addns.Client, _ string) string {
+			lookups.Add(1)
+			once.Do(func() { close(entered) })
+			<-gate
+			return canonicalSPN
+		},
+	}
+
+	// 1. 12 concurrent cold callers coalesce into 1 DNS lookup; a canceled
+	//    waiter returns rawSPN without poisoning the shared flight for others.
+	canceledCtx, cancelWaiter := context.WithCancel(t.Context())
+	defer cancelWaiter()
+
+	var wg sync.WaitGroup
+	results := make([]string, callers)
+	for i := range callers {
+		wg.Go(func() {
+			if i == callers-1 {
+				<-entered
+				cancelWaiter()
+				results[i] = rt.canonicalizeSPN(canceledCtx, rawSPN)
+				return
+			}
+			results[i] = rt.canonicalizeSPN(t.Context(), rawSPN)
+		})
+	}
+	<-entered
+	close(gate)
+	wg.Wait()
+
+	if got := lookups.Load(); got != 1 {
+		t.Fatalf("expected 1 coalesced SPN lookup across %d callers, got %d", callers, got)
+	}
+	for i := range callers - 1 {
+		if results[i] != canonicalSPN {
+			t.Fatalf("caller %d got %q, want %q", i, results[i], canonicalSPN)
+		}
+	}
+	// Cached hit performs 0 additional lookups.
+	if got := rt.canonicalizeSPN(t.Context(), rawSPN); got != canonicalSPN {
+		t.Fatalf("cached canonicalizeSPN = %q, want %q", got, canonicalSPN)
+	}
+	if got := lookups.Load(); got != 1 {
+		t.Fatalf("expected cached SPN lookup to perform 0 extra DNS calls, total=%d", got)
+	}
+
+	// 2. A panic inside the lookup function cleans up spnInFlight so waiters are never deadlocked.
+	panicRT := &gssapiRuntime{
+		spnTTL:   time.Minute,
+		spnCache: make(map[string]cachedSPNEntry),
+		canonicalizeFn: func(_ context.Context, _ *addns.Client, _ string) string {
+			panic("simulated dns resolver panic")
+		},
+	}
+	func() {
+		defer func() { _ = recover() }()
+		_ = panicRT.canonicalizeSPN(t.Context(), rawSPN)
+	}()
+	panicRT.spnMu.Lock()
+	remaining := len(panicRT.spnInFlight)
+	panicRT.spnMu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("expected spnInFlight to be empty after panic, got %d", remaining)
 	}
 }
 

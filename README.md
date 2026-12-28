@@ -1045,20 +1045,33 @@ round-trips before running structured user or group searches:
     short-lived `OpenClient` factory per refresh, with negative `ErrorBackoff`
     and last-good snapshot retention during transient AD outages.
 
-### Non-LDAP GSSAPI authentication (`adcli.GSSAPIInitiator`, `addns.CanonicalizeSPN`, `keytab.InspectAndSelectAccount`)
+### Non-LDAP GSSAPI authentication (`adcli.GSSAPIInitiator`, `adcli.GSSAPIExchange`, `addns.CanonicalizeSPN`, `kerberos.BuildServiceSPN`)
 
-- **`adcli.GSSAPIInitiator`, `adcli.GSSAPIPool` & `adcli.PlanGSSAPI`:**
+- **`adcli.GSSAPIInitiator`, `adcli.GSSAPIPool`, `adcli.GSSAPIExchange` & `adcli.PlanGSSAPI`:**
   - Encapsulates the full client-side Kerberos GSSAPI handshake lifecycle for
     non-LDAP protocols (MSSQL TDS, PostgreSQL, HTTP Negotiate, WinRM, SMTP/IMAP):
     explicit `krb5.ini` static-KDC overrides (`ConfigFile`) vs AD-aware DNS KDC
     discovery (`adclient.NewAD`), optional SPN CNAME canonicalization,
     credential acquisition (`Lease`), bounded `SecurityContext` stepping
-    (`InitialToken` / `Step`, enforcing a 1 MiB server token limit), and
-    reverse-order cleanup (`Close`).
+    (`InitialToken` / `Step`, enforcing a 1 MiB server token limit and failing
+    closed on out-of-order non-empty tokens), and reverse-order cleanup (`Close`).
   - `adcli.NewGSSAPIPool` shares bounded, ref-counted, singleflight-coalesced
-    AD-DNS/Kerberos runtimes (and TTL-cached canonicalized SPNs) across pooled
-    connections (e.g. `database/sql`) so concurrent reconnects reuse cached
-    TGTs and service tickets without re-running discovery or AS-REQ exchanges.
+    AD-DNS/Kerberos runtimes (and singleflight-coalesced, TTL-cached
+    canonicalized SPNs) across pooled connections (e.g. `database/sql`) so
+    concurrent reconnects reuse cached TGTs and service tickets without
+    re-running discovery or AS-REQ exchanges.
+  - `pool.NewExchange(opts, targetSPN)` (`adcli.GSSAPIExchange`) wraps a pooled
+    initiator for contextless driver callbacks (`Start()` / `Step(in)` /
+    `Close()`) with lock-free KDC I/O, instant `Close()` cancellation,
+    monotonic generation guards against overlapping `Start()` calls,
+    non-blocking `Step`, password cleanup on success/close, and sanitized
+    single-line panic recovery.
+- **`kerberos.BuildServiceSPN(explicitSPN, serviceClass, host, endpoint)` & `kerberos.NormalizePrincipalAndRealm(principal, realm)`:**
+  - Builds and validates host-based Kerberos SPNs (`service/host` or
+    `service/host:port|instance`), stripping trailing dots and pre-existing IPv6
+    brackets, resolving IPv4/IPv6 loopback literals via `os.Hostname()`, and
+    bracketing IPv6 literals via `net.JoinHostPort` without double-bracketing.
+  - Normalizes optional `user` / `user@REALM` + explicit realm inputs fail-closed.
 - **`addns.CanonicalizeSPN(ctx, dnsClient, spn)`:**
   - Resolves DNS CNAMEs for `service/host`, `service/host:port`, and optional
     `@REALM` SPNs using the AD-aware `addns.Client` first (crucial in split-DNS

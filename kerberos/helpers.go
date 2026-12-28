@@ -3,6 +3,9 @@ package kerberos
 import (
 	"errors"
 	"fmt"
+	"net"
+	"net/netip"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -140,6 +143,87 @@ func ValidateSPN(raw string) (string, error) {
 		return "", errors.New("invalid Kerberos service principal")
 	}
 	return spn, nil
+}
+
+// BuildServiceSPN returns a validated Kerberos host-based Service Principal
+// Name from an optional explicit SPN or (serviceClass, host, endpoint) parts.
+//
+// Special cases and conformity rules:
+//   - Explicit override: when explicitSPN is non-empty (after trimming) or
+//     contains forbidden control characters, it is validated via [ValidateSPN]
+//     and returned directly without inspecting host/endpoint.
+//   - Empty host: when both explicitSPN and host are empty, returns ("", nil)
+//     so callers with optional target endpoints can decide whether to fail.
+//   - Host normalization: strips one trailing DNS root dot and optional
+//     surrounding IPv6 brackets ("[2001:db8::10]" -> "2001:db8::10") while
+//     rejecting mismatched brackets or whitespace/control/separator characters.
+//   - Loopback IP substitution: IPv4/IPv6 loopback literals (127.0.0.0/8, ::1,
+//     including pre-bracketed "[::1]" and zoned IPv6 parsed via netip) resolve
+//     to [os.Hostname] when available, matching MS-TDS and SSPI client behavior.
+//     The literal hostname "localhost" is not an IP literal and is preserved
+//     verbatim (matching go-mssqldb's generateSpn).
+//   - Endpoint formatting: when endpoint (a TCP port such as "1433" or a named
+//     instance such as "SQLEXPRESS") is non-empty, host and endpoint are joined
+//     with [net.JoinHostPort] so IPv6 literals are bracketed exactly once.
+func BuildServiceSPN(explicitSPN, serviceClass, host, endpoint string) (string, error) {
+	return buildServiceSPN(explicitSPN, serviceClass, host, endpoint, os.Hostname)
+}
+
+func buildServiceSPN(
+	explicitSPN, serviceClass, host, endpoint string,
+	hostnameFn func() (string, error),
+) (string, error) {
+	if strings.ContainsAny(explicitSPN, "\r\n\x00") {
+		return "", errors.New("invalid Kerberos service principal")
+	}
+	if explicit := strings.TrimSpace(explicitSPN); explicit != "" {
+		return ValidateSPN(explicit)
+	}
+	if strings.ContainsAny(host, "\r\n\x00") {
+		return "", errors.New("invalid Kerberos service host")
+	}
+	cleanHost := strings.TrimSuffix(strings.TrimSpace(host), ".")
+	if cleanHost == "" {
+		return "", nil
+	}
+	svc := strings.TrimSpace(serviceClass)
+	if svc == "" || strings.ContainsAny(serviceClass, "\r\n\x00/@\\ \t") {
+		return "", errors.New("invalid Kerberos service class")
+	}
+	ep := strings.TrimSpace(endpoint)
+	if strings.ContainsAny(endpoint, "\r\n\x00/@\\ \t") {
+		return "", errors.New("invalid Kerberos service endpoint")
+	}
+	normalizedHost, err := normalizeSPNHost(cleanHost, hostnameFn)
+	if err != nil {
+		return "", err
+	}
+	hostPart := normalizedHost
+	if ep != "" {
+		hostPart = net.JoinHostPort(normalizedHost, ep)
+	}
+	return ValidateSPN(svc + "/" + hostPart)
+}
+
+func normalizeSPNHost(cleanHost string, hostnameFn func() (string, error)) (string, error) {
+	if strings.HasPrefix(cleanHost, "[") || strings.HasSuffix(cleanHost, "]") {
+		if !strings.HasPrefix(cleanHost, "[") || !strings.HasSuffix(cleanHost, "]") {
+			return "", errors.New("invalid Kerberos service host: mismatched IPv6 brackets")
+		}
+		cleanHost = cleanHost[1 : len(cleanHost)-1]
+	}
+	if cleanHost == "" || strings.ContainsAny(cleanHost, " \t/@\\[]") {
+		return "", errors.New("invalid Kerberos service host")
+	}
+	if addr, err := netip.ParseAddr(cleanHost); err == nil && addr.IsLoopback() && hostnameFn != nil {
+		if hn, herr := hostnameFn(); herr == nil {
+			trimmed := strings.TrimSuffix(strings.TrimSpace(hn), ".")
+			if trimmed != "" && !strings.ContainsAny(trimmed, "\r\n\x00 \t/@\\[]") {
+				cleanHost = trimmed
+			}
+		}
+	}
+	return cleanHost, nil
 }
 
 // NormalizePrincipalAndRealm parses optional principal ("user" or "user@REALM")

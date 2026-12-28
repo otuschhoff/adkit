@@ -196,6 +196,182 @@ func TestNormalizePrincipalAndRealm_Conformity(t *testing.T) {
 	}
 }
 
+func TestBuildServiceSPN_Conformity(t *testing.T) {
+	t.Parallel()
+
+	localHost, _ := os.Hostname()
+	trimmedLocal := ""
+	if localHost != "" {
+		trimmedLocal = localHost
+		for len(trimmedLocal) > 0 && trimmedLocal[len(trimmedLocal)-1] == '.' {
+			trimmedLocal = trimmedLocal[:len(trimmedLocal)-1]
+		}
+	}
+
+	okCases := []struct {
+		name     string
+		explicit string
+		svc      string
+		host     string
+		endpoint string
+		want     string
+	}{
+		{
+			name:     "explicit SPN override wins and trims whitespace",
+			explicit: "  MSSQLSvc/custom.example.test:5000  ",
+			svc:      "MSSQLSvc",
+			host:     "sql01.corp.example.test",
+			endpoint: "1433",
+			want:     "MSSQLSvc/custom.example.test:5000",
+		},
+		{
+			name:     "empty explicit and empty host returns empty SPN",
+			explicit: "",
+			svc:      "MSSQLSvc",
+			host:     "  .  ",
+			endpoint: "1433",
+			want:     "",
+		},
+		{
+			name:     "FQDN trailing dot stripped with TCP port",
+			svc:      "MSSQLSvc",
+			host:     "sql01.corp.example.test.",
+			endpoint: "1433",
+			want:     "MSSQLSvc/sql01.corp.example.test:1433",
+		},
+		{
+			name:     "FQDN with named SQL instance",
+			svc:      "MSSQLSvc",
+			host:     "sql01.corp.example.test",
+			endpoint: "SQLEXPRESS",
+			want:     "MSSQLSvc/sql01.corp.example.test:SQLEXPRESS",
+		},
+		{
+			name: "bare HTTP SPN without endpoint",
+			svc:  "HTTP",
+			host: "web01.corp.example.test.",
+			want: "HTTP/web01.corp.example.test",
+		},
+		{
+			name:     "IPv6 host bracketed with port",
+			svc:      "MSSQLSvc",
+			host:     "2001:db8::10",
+			endpoint: "1433",
+			want:     "MSSQLSvc/[2001:db8::10]:1433",
+		},
+		{
+			name:     "pre-bracketed IPv6 host is not double-bracketed",
+			svc:      "MSSQLSvc",
+			host:     "[2001:db8::10]",
+			endpoint: "1433",
+			want:     "MSSQLSvc/[2001:db8::10]:1433",
+		},
+		{
+			name:     "pre-bracketed IPv6 host with named instance",
+			svc:      "MSSQLSvc",
+			host:     "[2001:db8::10]",
+			endpoint: "SQLEXPRESS",
+			want:     "MSSQLSvc/[2001:db8::10]:SQLEXPRESS",
+		},
+		{
+			name:     "IPv6 host with zone ID",
+			svc:      "MSSQLSvc",
+			host:     "fe80::1%eth0",
+			endpoint: "1433",
+			want:     "MSSQLSvc/[fe80::1%eth0]:1433",
+		},
+		{
+			name:     "literal localhost preserved verbatim (not an IP literal)",
+			svc:      "MSSQLSvc",
+			host:     "localhost",
+			endpoint: "1433",
+			want:     "MSSQLSvc/localhost:1433",
+		},
+	}
+	if trimmedLocal != "" {
+		okCases = append(okCases,
+			struct {
+				name     string
+				explicit string
+				svc      string
+				host     string
+				endpoint string
+				want     string
+			}{
+				name:     "IPv4 loopback resolves to OS hostname",
+				svc:      "MSSQLSvc",
+				host:     "127.0.0.1",
+				endpoint: "1433",
+				want:     "MSSQLSvc/" + trimmedLocal + ":1433",
+			},
+			struct {
+				name     string
+				explicit string
+				svc      string
+				host     string
+				endpoint string
+				want     string
+			}{
+				name:     "IPv6 loopback resolves to OS hostname",
+				svc:      "MSSQLSvc",
+				host:     "::1",
+				endpoint: "1433",
+				want:     "MSSQLSvc/" + trimmedLocal + ":1433",
+			},
+			struct {
+				name     string
+				explicit string
+				svc      string
+				host     string
+				endpoint string
+				want     string
+			}{
+				name:     "pre-bracketed IPv6 loopback resolves to OS hostname",
+				svc:      "MSSQLSvc",
+				host:     "[::1]",
+				endpoint: "1433",
+				want:     "MSSQLSvc/" + trimmedLocal + ":1433",
+			},
+		)
+	}
+	for _, tc := range okCases {
+		got, err := kerberos.BuildServiceSPN(tc.explicit, tc.svc, tc.host, tc.endpoint)
+		if err != nil || got != tc.want {
+			t.Errorf("%s: BuildServiceSPN(%q, %q, %q, %q) = (%q, %v), want (%q, nil)",
+				tc.name, tc.explicit, tc.svc, tc.host, tc.endpoint, got, err, tc.want)
+		}
+	}
+
+	badCases := []struct {
+		name     string
+		explicit string
+		svc      string
+		host     string
+		endpoint string
+	}{
+		{name: "explicit SPN with CRLF", explicit: "MSSQLSvc/bad\r\nhost:1433", svc: "MSSQLSvc", host: "sql01"},
+		{name: "explicit SPN with NUL", explicit: "MSSQLSvc/bad\x00host:1433", svc: "MSSQLSvc", host: "sql01"},
+		{name: "empty service class with host", svc: "", host: "sql01.corp.example.test", endpoint: "1433"},
+		{name: "service class with slash", svc: "MSSQL/Svc", host: "sql01.corp.example.test", endpoint: "1433"},
+		{name: "service class with whitespace", svc: "MSSQL Svc", host: "sql01.corp.example.test", endpoint: "1433"},
+		{name: "host with control char", svc: "MSSQLSvc", host: "sql01\nbad", endpoint: "1433"},
+		{name: "host with NUL byte", svc: "MSSQLSvc", host: "sql01\x00bad", endpoint: "1433"},
+		{name: "host with slash", svc: "MSSQLSvc", host: "sql01/evil", endpoint: "1433"},
+		{name: "host with whitespace", svc: "MSSQLSvc", host: "sql01 evil", endpoint: "1433"},
+		{name: "mismatched opening IPv6 bracket", svc: "MSSQLSvc", host: "[2001:db8::10", endpoint: "1433"},
+		{name: "mismatched closing IPv6 bracket", svc: "MSSQLSvc", host: "2001:db8::10]", endpoint: "1433"},
+		{name: "empty IPv6 brackets", svc: "MSSQLSvc", host: "[]", endpoint: "1433"},
+		{name: "endpoint with slash", svc: "MSSQLSvc", host: "sql01.corp.example.test", endpoint: "1433/extra"},
+		{name: "endpoint with control char", svc: "MSSQLSvc", host: "sql01.corp.example.test", endpoint: "1433\r\n"},
+	}
+	for _, tc := range badCases {
+		if got, err := kerberos.BuildServiceSPN(tc.explicit, tc.svc, tc.host, tc.endpoint); err == nil {
+			t.Errorf("%s: BuildServiceSPN(%q, %q, %q, %q) unexpectedly succeeded: %q",
+				tc.name, tc.explicit, tc.svc, tc.host, tc.endpoint, got)
+		}
+	}
+}
+
 func TestTicketMetadataAssessStrengthAndSSPI(t *testing.T) {
 	t.Parallel()
 

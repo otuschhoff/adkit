@@ -277,6 +277,10 @@ func (g *GSSAPIInitiator) acquireOwner(ctx context.Context) (*gssapiRuntime, *ad
 		if err != nil {
 			return nil, nil, nil, nil, err
 		}
+		// Drop plaintext password reference once the pooled runtime has been acquired.
+		g.mu.Lock()
+		g.poolOpts.Credentials.Password = ""
+		g.mu.Unlock()
 		return rt, nil, rt.creds, rt.dnsCli, nil
 	}
 	adClient, creds, dnsCli, err := g.openCredentials()
@@ -301,7 +305,8 @@ func (g *GSSAPIInitiator) openCredentials() (*adclient.Client, *kerberos.Credent
 
 // Step processes a follow-up server GSSAPI token (e.g. mutual authentication
 // AP-REP) and returns any response token bytes. An empty input slice is a
-// no-op returning (nil, nil); tokens exceeding 1 MiB are rejected fail-closed.
+// no-op returning (nil, nil); non-empty tokens before [InitialToken] or
+// exceeding 1 MiB are rejected fail-closed.
 func (g *GSSAPIInitiator) Step(in []byte) ([]byte, error) {
 	if g == nil {
 		return nil, kerberos.ErrClosed
@@ -314,8 +319,11 @@ func (g *GSSAPIInitiator) Step(in []byte) ([]byte, error) {
 	if g.closed {
 		return nil, kerberos.ErrClosed
 	}
-	if g.secCtx == nil || len(in) == 0 {
+	if len(in) == 0 {
 		return nil, nil
+	}
+	if g.secCtx == nil {
+		return nil, errors.New("GSSAPI initiator has no active security context")
 	}
 	out, _, err := g.secCtx.InitSecContext(g.spn, in)
 	if err != nil {
@@ -353,6 +361,7 @@ func (g *GSSAPIInitiator) Close(ctx context.Context) error {
 	g.pooledRT = nil
 	g.adClient = nil
 	g.creds = nil
+	g.poolOpts.Credentials.Password = ""
 	g.mu.Unlock()
 
 	var closeErr error
@@ -362,16 +371,21 @@ func (g *GSSAPIInitiator) Close(ctx context.Context) error {
 	if lease != nil {
 		lease.Release()
 	}
-	if pooledRT == nil && adClient == nil && creds == nil {
+	if pooledRT != nil {
+		// Pass ctx directly; gssapiRuntime.release only allocates a close
+		// timeout timer if this release actually closes an evicted runtime.
+		pooledRT.release(ctx)
+	}
+	if adClient == nil && creds == nil {
 		return closeErr
 	}
 	if ctx == nil {
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(context.Background(), defaultGSSAPICloseTimeout)
-		defer cancel()
+		ctx = context.Background()
 	}
-	if pooledRT != nil {
-		pooledRT.release(ctx)
+	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, defaultGSSAPICloseTimeout)
+		defer cancel()
 	}
 	if adClient != nil {
 		closeErr = errors.Join(closeErr, adClient.Close(ctx))
