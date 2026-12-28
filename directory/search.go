@@ -25,9 +25,116 @@ const (
 	ObjectKindComputer ObjectKind = "computer"
 )
 
+// SearchScope selects the Active Directory topology boundary for structured
+// searches such as [SearchUsers] and [SearchGroups].
+type SearchScope string
+
+const (
+	// SearchScopeDomain (default / zero value) searches the targeted
+	// domain's authoritative naming context over LDAP (389/636) and returns
+	// the full authoritative attribute set. When baseDN and opts.BaseDN are
+	// both empty, the domain's verified defaultNamingContext is resolved
+	// automatically (cached and singleflight-coalesced when q implements
+	// [BaseDNProvider], such as *adclient.Client, or via [ReadRootDSEQuery]
+	// for plain [Querier] implementations).
+	SearchScopeDomain SearchScope = "domain"
+
+	// SearchScopeForest searches across all domains in the Active Directory
+	// forest using RFC 4511 ScopeWholeSubtree against a Global Catalog
+	// (3268/3269) endpoint. When baseDN and opts.BaseDN are empty, an empty
+	// base DN ("") is sent directly without issuing a RootDSE lookup.
+	//
+	// IMPORTANT ACTIVE DIRECTORY SPECIAL CASES:
+	//  1. Partial Attribute Set (PAS): Global Catalog replicas store only
+	//     attributes marked isMemberOfPartialAttributeSet in the AD schema.
+	//     Common attributes such as sAMAccountName, mail, userPrincipalName,
+	//     proxyAddresses, givenName, and sn are in the default PAS, whereas
+	//     attributes such as employeeNumber and employeeID are NOT replicated
+	//     to the Global Catalog by default and will appear empty unless
+	//     explicitly added to PAS or hydrated from the object's authoritative
+	//     home domain controller.
+	//  2. Regular LDAP (389/636) rejects ScopeWholeSubtree with BaseDN "";
+	//     use SearchScopeForest only against a Global Catalog endpoint
+	//     (or supply an explicit naming-context BaseDN).
+	//  3. External / cross-forest trusted domains are NOT included in a single
+	//     forest Global Catalog and require explicit trusted-domain discovery
+	//     and per-domain fan-out with partial-error handling.
+	SearchScopeForest SearchScope = "forest"
+)
+
+// BaseDNProvider is an optional capability interface implemented by directory
+// clients (such as *adclient.Client) that cache and coalesce the targeted
+// domain's verified defaultNamingContext. [ResolveBaseDN], [SearchUsers], and
+// [SearchGroups] use it automatically when no explicit base DN is supplied.
+type BaseDNProvider interface {
+	BaseDN(ctx context.Context) (string, error)
+}
+
+// ResolveBaseDN returns the validated search base DN for a domain-scoped query.
+//
+// Resolution order:
+//  1. If explicitBaseDN is non-empty, it is validated as an RFC 4514 DN and
+//     returned directly (allowing callers to scope searches to a specific OU
+//     or container without issuing any RootDSE query).
+//  2. If explicitBaseDN is empty and q implements [BaseDNProvider] (for
+//     example *adclient.Client), q.BaseDN(ctx) is called so cached and
+//     singleflight-coalesced RootDSE discovery is reused.
+//  3. Otherwise, [ReadRootDSEQuery] is called to read defaultNamingContext
+//     from the connected controller.
+func ResolveBaseDN(ctx context.Context, q Querier, explicitBaseDN string) (string, error) {
+	if ctx == nil || q == nil {
+		return "", fmt.Errorf("%w: context and querier required", ErrMalformed)
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err //nolint:wrapcheck // Preserve the caller's exact context error.
+	}
+	if base := strings.TrimSpace(explicitBaseDN); base != "" {
+		if err := validateDirectoryDN(base); err != nil {
+			return "", err
+		}
+		return base, nil
+	}
+	if provider, ok := q.(BaseDNProvider); ok {
+		base, err := provider.BaseDN(ctx)
+		if err != nil {
+			return "", fmt.Errorf("resolve default base DN: %w", err)
+		}
+		base = strings.TrimSpace(base)
+		if base == "" {
+			return "", fmt.Errorf("default base DN: %w", ErrMissingAttribute)
+		}
+		if err := validateDirectoryDN(base); err != nil {
+			return "", err
+		}
+		return base, nil
+	}
+	meta, err := ReadRootDSEQuery(ctx, q)
+	if err != nil {
+		return "", fmt.Errorf("resolve default base DN via RootDSE: %w", err)
+	}
+	base := strings.TrimSpace(meta.DefaultNamingContext)
+	if base == "" {
+		return "", fmt.Errorf("root dse %s: %w", schema.RootDSEDefaultNamingContext, ErrMissingAttribute)
+	}
+	if err := validateDirectoryDN(base); err != nil {
+		return "", err
+	}
+	return base, nil
+}
+
 // UserSearchOptions configures structured Active Directory user searches in
-// [SearchUsers]. Zero MaxEntries defaults to 1,000.
+// [SearchUsers]. Zero MaxEntries defaults to 1,000. Zero SearchScope
+// defaults to [SearchScopeDomain].
 type UserSearchOptions struct {
+	// BaseDN optionally restricts the search to a specific container or OU
+	// (e.g. "OU=Employees,DC=corp,DC=example,DC=com"). When both the baseDN
+	// argument to [SearchUsers] and BaseDN are empty, SearchScopeDomain
+	// automatically resolves the targeted domain's defaultNamingContext, while
+	// SearchScopeForest searches with an empty base DN ("").
+	BaseDN string
+	// SearchScope selects [SearchScopeDomain] (default) or
+	// [SearchScopeForest] (Global Catalog; see PAS caveats on the constant).
+	SearchScope SearchScope
 	// Name matches cn, displayName, or sAMAccountName by prefix (or substring
 	// when Substring is true).
 	Name           string
@@ -47,8 +154,15 @@ type UserSearchOptions struct {
 }
 
 // GroupSearchOptions configures structured Active Directory group searches in
-// [SearchGroups]. Zero MaxEntries defaults to 1,000.
+// [SearchGroups]. Zero MaxEntries defaults to 1,000. Zero SearchScope
+// defaults to [SearchScopeDomain].
 type GroupSearchOptions struct {
+	// BaseDN optionally restricts the search to a specific container or OU.
+	// See [UserSearchOptions.BaseDN] for empty-base resolution semantics.
+	BaseDN string
+	// SearchScope selects [SearchScopeDomain] (default) or
+	// [SearchScopeForest] (Global Catalog; see PAS caveats on the constant).
+	SearchScope SearchScope
 	// Name matches cn, displayName, or sAMAccountName by prefix (or substring
 	// when Substring is true).
 	Name           string
@@ -65,40 +179,51 @@ type GroupSearchOptions struct {
 	MaxEntries     int
 }
 
-// SearchUsers runs a bounded structured LDAP search for AD user objects under
-// baseDN, escaping all filter values and validating any ExtraFilters.
+// SearchUsers runs a bounded structured LDAP search for AD user objects,
+// escaping all filter values and validating any ExtraFilters.
+//
+// Pass baseDN == "" (and leave opts.BaseDN empty) to automatically search the
+// targeted domain's verified defaultNamingContext (cached and coalesced when
+// q is an *adclient.Client), or the entire forest when opts.SearchScope is
+// [SearchScopeForest]. Supply a non-empty baseDN or opts.BaseDN to restrict
+// the search to a specific OU or container.
 func SearchUsers(
 	ctx context.Context,
 	q Querier,
 	baseDN string,
 	opts UserSearchOptions,
 ) ([]*adldap.Entry, error) {
-	if err := validateSearchCommon(ctx, q, baseDN, opts.MaxEntries); err != nil {
+	resolvedBase, err := resolveSearchBase(ctx, q, baseDN, opts.BaseDN, opts.SearchScope, opts.MaxEntries)
+	if err != nil {
 		return nil, fmt.Errorf("search users: %w", err)
 	}
 	filter, err := buildUserSearchFilter(opts)
 	if err != nil {
 		return nil, fmt.Errorf("search users filter: %w", err)
 	}
-	return runBoundedQuery(ctx, q, baseDN, filter, opts.Attributes, opts.MaxEntries)
+	return runBoundedQuery(ctx, q, resolvedBase, filter, opts.Attributes, opts.MaxEntries)
 }
 
-// SearchGroups runs a bounded structured LDAP search for AD group objects
-// under baseDN, escaping all filter values and validating any ExtraFilters.
+// SearchGroups runs a bounded structured LDAP search for AD group objects,
+// escaping all filter values and validating any ExtraFilters.
+//
+// See [SearchUsers] for empty baseDN auto-resolution and [SearchScope]
+// semantics.
 func SearchGroups(
 	ctx context.Context,
 	q Querier,
 	baseDN string,
 	opts GroupSearchOptions,
 ) ([]*adldap.Entry, error) {
-	if err := validateSearchCommon(ctx, q, baseDN, opts.MaxEntries); err != nil {
+	resolvedBase, err := resolveSearchBase(ctx, q, baseDN, opts.BaseDN, opts.SearchScope, opts.MaxEntries)
+	if err != nil {
 		return nil, fmt.Errorf("search groups: %w", err)
 	}
 	filter, err := buildGroupSearchFilter(opts)
 	if err != nil {
 		return nil, fmt.Errorf("search groups filter: %w", err)
 	}
-	return runBoundedQuery(ctx, q, baseDN, filter, opts.Attributes, opts.MaxEntries)
+	return runBoundedQuery(ctx, q, resolvedBase, filter, opts.Attributes, opts.MaxEntries)
 }
 
 // BuildUserSearchFilter builds the RFC 4515 LDAP filter for [UserSearchOptions]
@@ -115,17 +240,61 @@ func BuildGroupSearchFilter(opts GroupSearchOptions) (string, error) {
 	return buildGroupSearchFilter(opts)
 }
 
-func validateSearchCommon(ctx context.Context, q Querier, baseDN string, maxEntries int) error {
+func resolveSearchBase(
+	ctx context.Context,
+	q Querier,
+	argBaseDN, optBaseDN string,
+	scope SearchScope,
+	maxEntries int,
+) (string, error) {
 	if ctx == nil || q == nil {
-		return fmt.Errorf("%w: context and querier required", ErrMalformed)
-	}
-	if err := validateDirectoryDN(strings.TrimSpace(baseDN)); err != nil {
-		return err
+		return "", fmt.Errorf("%w: context and querier required", ErrMalformed)
 	}
 	if maxEntries < 0 {
-		return fmt.Errorf("%w: MaxEntries must be non-negative", ErrMalformed)
+		return "", fmt.Errorf("%w: MaxEntries must be non-negative", ErrMalformed)
 	}
-	return ctx.Err() //nolint:wrapcheck // Wrapped by caller.
+	if err := ctx.Err(); err != nil {
+		return "", err //nolint:wrapcheck // Wrapped by caller.
+	}
+	explicit, err := mergeSearchBaseDN(argBaseDN, optBaseDN)
+	if err != nil {
+		return "", err
+	}
+	switch scope {
+	case "", SearchScopeDomain:
+		return ResolveBaseDN(ctx, q, explicit)
+	case SearchScopeForest:
+		if explicit == "" {
+			return "", nil
+		}
+		if err := validateDirectoryDN(explicit); err != nil {
+			return "", err
+		}
+		return explicit, nil
+	default:
+		return "", fmt.Errorf("%w: unsupported search scope %q", ErrMalformed, scope)
+	}
+}
+
+func mergeSearchBaseDN(argBaseDN, optBaseDN string) (string, error) {
+	argBase := strings.TrimSpace(argBaseDN)
+	optBase := strings.TrimSpace(optBaseDN)
+	if argBase == "" {
+		return optBase, nil
+	}
+	if optBase == "" {
+		return argBase, nil
+	}
+	if err := validateDirectoryDN(argBase); err != nil {
+		return "", err
+	}
+	if err := validateDirectoryDN(optBase); err != nil {
+		return "", err
+	}
+	if !adldap.EqualDN(argBase, optBase) {
+		return "", fmt.Errorf("%w: conflicting search base DNs %q and %q", ErrMalformed, argBase, optBase)
+	}
+	return argBase, nil
 }
 
 func buildUserSearchFilter(opts UserSearchOptions) (string, error) {

@@ -206,6 +206,24 @@ func (s *Session) Evidence() SessionEvidence {
 	return ev
 }
 
+// BaseDN returns the verified defaultNamingContext of the session's pinned
+// controller with zero additional LDAP I/O, or "" if the session is nil.
+func (s *Session) BaseDN() string {
+	if s == nil {
+		return ""
+	}
+	return s.pinnedMeta.DefaultNamingContext
+}
+
+// RootDSE returns a caller-owned copy of the verified [directory.RootDSEMetadata]
+// captured when the session pinned its controller (zero additional LDAP I/O).
+func (s *Session) RootDSE() directory.RootDSEMetadata {
+	if s == nil {
+		return directory.RootDSEMetadata{}
+	}
+	return cloneRootDSE(s.pinnedMeta)
+}
+
 // OpenWritablePin opens a separate verified pinned client targeting the
 // session's verified controller with EnableMutations: true. Callers own closing
 // the returned client before closing the Session.

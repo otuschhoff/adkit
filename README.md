@@ -971,6 +971,54 @@ The advertised host and naming contexts do not authenticate the DC or prove
 domain authority. Keep endpoint pinning and identity checks with the caller.
 The raw `directory.RootDSE` helper keeps its existing behavior.
 
+### Cached `BaseDN` / `RootDSE`, automatic search base resolution, and `SearchScope`
+
+Callers using `*adclient.Client` do not need to issue manual `RootDSEQuery`
+round-trips before running structured user or group searches:
+
+- **`client.RootDSE(ctx)` / `client.BaseDN(ctx)`:** Returns the active
+  controller's verified `directory.RootDSEMetadata` or `defaultNamingContext`.
+  - **Zero-I/O fast paths:** Returns immediately when `Options.BaseDN` /
+    `ADOptions.BaseDN` is configured or when RootDSE was already verified by an
+    earlier `RootDSE`, `BaseDN`, `FindUnique`, or `PinEndpoint` call.
+    `Session.BaseDN()` and `Session.RootDSE()` similarly return the verified
+    metadata captured at `OpenSession` with zero extra I/O.
+  - **Singleflight coalescing:** Concurrent cold callers share one in-flight
+    RootDSE wire query (`internal/flight.Group`); canceling one waiter does not
+    abort the shared lookup unless it is the last waiter, and `Client.Close`
+    drains any in-flight lookup cleanly.
+  - **Failover invalidation & no negative caching:** Switching to another DC
+    invalidates the cached metadata automatically. Transient failures are never
+    cached. Returned `SupportedControls` slices are caller-owned copies.
+- **`client.SearchUsers(ctx, opts)` / `client.SearchGroups(ctx, opts)` and
+  `directory.SearchUsers(ctx, q, "", opts)`:**
+  - Leaving `baseDN` and `opts.BaseDN` empty automatically resolves the domain's
+    verified `defaultNamingContext` via `directory.ResolveBaseDN` (calling
+    `directory.BaseDNProvider` when implemented by `q`, such as `*adclient.Client`,
+    or falling back to `directory.ReadRootDSEQuery` for plain `Querier` adapters).
+  - Supply `baseDN` or `opts.BaseDN` to restrict the search to a specific OU or
+    container (conflicting non-empty values fail closed with `directory.ErrMalformed`).
+- **`directory.SearchScope` (`SearchScopeDomain` vs `SearchScopeForest`):**
+  - `SearchScopeDomain` (default): Searches the targeted domain's
+    authoritative naming context over LDAP (`389`/`636`) with the full
+    authoritative attribute set.
+  - `SearchScopeForest`: Sends RFC 4511 `ScopeWholeSubtree` with an empty
+    base DN (`""`) directly (zero RootDSE round-trip) for forest-wide queries
+    against a Global Catalog (`3268`/`3269`) endpoint.
+    - **Global Catalog Partial Attribute Set (PAS) caveat:** GC replicas store
+      only attributes marked `isMemberOfPartialAttributeSet`. Common attributes
+      (`sAMAccountName`, `mail`, `userPrincipalName`, `proxyAddresses`,
+      `givenName`, `sn`) are in the default PAS, whereas attributes such as
+      `employeeNumber` and `employeeID` are **not** replicated to GC by default
+      and will appear empty unless customized in the AD schema or hydrated from
+      the object's authoritative home DC.
+    - **LDAP empty-DN overloading:** Regular LDAP (`389`/`636`) rejects
+      `ScopeWholeSubtree` with `BaseDN: ""`; use `SearchScopeForest` only
+      with a Global Catalog endpoint (or an explicit subtree `BaseDN`).
+    - **Trusted domains boundary:** External and cross-forest trusts are outside
+      a single forest Global Catalog and require explicit `trustedDomain`
+      discovery and per-domain fan-out with partial-error reporting.
+
 ### Validated user-principal selectors (v0.8.1)
 
 `directory.UserByPrincipal(principal, realm string) (directory.Selector, error)`

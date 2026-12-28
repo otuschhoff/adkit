@@ -218,6 +218,7 @@ func verifyPinnedRootDSE(ctx context.Context, pinned *Client, expectedHost, expe
 			return directory.RootDSEMetadata{}, fmt.Errorf("%w: RootDSE defaultNamingContext %q does not match expected %q", ErrIdentityMismatch, meta.DefaultNamingContext, expectedBase)
 		}
 	}
+	pinned.storeRootDSE(meta)
 	return meta, nil
 }
 

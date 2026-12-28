@@ -102,6 +102,32 @@ func (view *SearchView) ReadProfile() ReadProfile {
 	return view.client.ReadProfile()
 }
 
+// BaseDN returns the originating client's cached/coalesced default search base
+// DN when supported by the owner.
+func (view *SearchView) BaseDN(ctx context.Context) (string, error) {
+	if view == nil || view.client == nil {
+		return "", ErrClosed
+	}
+	if provider, ok := view.client.(directory.BaseDNProvider); ok {
+		return provider.BaseDN(ctx) //nolint:wrapcheck // Preserve the originating client's exact error.
+	}
+	return "", errors.New("AD search view owner does not provide a cached BaseDN")
+}
+
+// RootDSE returns the originating client's cached/coalesced RootDSE metadata
+// when supported by the owner.
+func (view *SearchView) RootDSE(ctx context.Context) (directory.RootDSEMetadata, error) {
+	if view == nil || view.client == nil {
+		return directory.RootDSEMetadata{}, ErrClosed
+	}
+	if provider, ok := view.client.(interface {
+		RootDSE(context.Context) (directory.RootDSEMetadata, error)
+	}); ok {
+		return provider.RootDSE(ctx) //nolint:wrapcheck // Preserve the originating client's exact error.
+	}
+	return directory.RootDSEMetadata{}, errors.New("AD search view owner does not provide cached RootDSE")
+}
+
 type policySearcher struct {
 	search  directory.Searcher
 	options SearchOptions

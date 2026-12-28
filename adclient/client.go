@@ -19,6 +19,7 @@ import (
 	"github.com/otuschhoff/adkit/discovery"
 	dnsdiscovery "github.com/otuschhoff/adkit/discovery/addns"
 	"github.com/otuschhoff/adkit/internal/endpointdial"
+	"github.com/otuschhoff/adkit/internal/flight"
 	"github.com/otuschhoff/adkit/internal/krbidentity"
 	"github.com/otuschhoff/adkit/internal/ldapread"
 	"github.com/otuschhoff/adkit/internal/ldaptransport"
@@ -144,6 +145,9 @@ type Client struct {
 	session          *adldap.Client
 	endpoint         discovery.Endpoint
 	base             string
+	rootDSE          directory.RootDSEMetadata
+	rootDSEValid     bool
+	rootDSEFlight    *flight.Group
 	lastIdentity     AuthenticationIdentity
 	lastValidity     context.Context
 	sessionIdentity  AuthenticationIdentity
@@ -194,7 +198,15 @@ func New(options Options) (*Client, error) {
 		options.Hooks = options.Hooks.WithComponent("adclient")
 	}
 	lifecycle, cancel := context.WithCancel(context.Background())
-	return &Client{options: options, binder: binder, changed: make(chan struct{}), lifecycle: lifecycle, cancel: cancel, gate: make(chan struct{}, 1)}, nil
+	return &Client{
+		options:       options,
+		binder:        binder,
+		changed:       make(chan struct{}),
+		lifecycle:     lifecycle,
+		cancel:        cancel,
+		gate:          make(chan struct{}, 1),
+		rootDSEFlight: flight.NewWithTimeout(options.Hooks, options.ReadProfile.OperationTimeout),
+	}, nil
 }
 
 func validateClientCertificateOptions(options *Options) error {
@@ -392,6 +404,9 @@ func (client *Client) Close(ctx context.Context) error {
 	client.closed = true
 	client.cancel()
 	client.mu.Unlock()
+	if err := client.rootDSEFlight.Close(ctx); err != nil {
+		return fmt.Errorf("drain AD client RootDSE lookups: %w", err)
+	}
 	for {
 		client.mu.Lock()
 		active, changed := client.active, client.changed
@@ -706,32 +721,36 @@ func (client *Client) read(ctx context.Context, defaultBase bool, result *readRe
 		return sessionErr
 	}
 	search.client = client.session
-	base := client.base
+	base := client.cachedBaseDN()
 	if defaultBase && base == "" {
-		var baseErr error
-		base, baseErr = readDefaultBase(ctx, search)
+		entry, resolvedBase, baseErr := readDefaultBase(ctx, search)
 		if baseErr != nil {
 			return baseErr
 		}
-		client.base = base
+		if meta, decErr := directory.DecodeRootDSE(entry); decErr == nil {
+			client.storeRootDSE(meta)
+		} else {
+			client.storeBaseDN(resolvedBase)
+		}
+		base = resolvedBase
 	}
 	result.entry, resultErr = operation(search, base)
 	return resultErr
 }
 
-func readDefaultBase(ctx context.Context, search *searcher) (string, error) {
+func readDefaultBase(ctx context.Context, search *searcher) (*adldap.Entry, string, error) {
 	metadata, err := directory.RootDSE(ctx, search)
 	if err != nil {
-		return "", fmt.Errorf("read directory root DSE: %w", err)
+		return nil, "", fmt.Errorf("read directory root DSE: %w", err)
 	}
 	base, err := directory.SingleValue(metadata, schema.RootDSEDefaultNamingContext)
 	if err != nil {
-		return "", fmt.Errorf("read default naming context: %w", err)
+		return nil, "", fmt.Errorf("read default naming context: %w", err)
 	}
 	if _, parseErr := ldap.ParseDN(base); parseErr != nil {
-		return "", errors.Join(directory.ErrMalformed, parseErr)
+		return nil, "", errors.Join(directory.ErrMalformed, parseErr)
 	}
-	return base, nil
+	return metadata, base, nil
 }
 
 func (client *Client) selectSession(ctx context.Context, endpoint discovery.Endpoint) error {
@@ -740,7 +759,8 @@ func (client *Client) selectSession(ctx context.Context, endpoint discovery.Endp
 	}
 	if client.session != nil {
 		err := client.session.Close(ctx)
-		client.session, client.base = nil, ""
+		client.session = nil
+		client.resetCachedRootDSE("")
 		if err != nil {
 			return fmt.Errorf("close previous LDAP session: %w", err)
 		}
@@ -766,7 +786,8 @@ func (client *Client) selectSession(ctx context.Context, endpoint discovery.Endp
 	if err != nil {
 		return fmt.Errorf("create LDAP session: %w", err)
 	}
-	client.session, client.endpoint, client.base = session, endpoint, client.options.BaseDN
+	client.session, client.endpoint = session, endpoint
+	client.resetCachedRootDSE(client.options.BaseDN)
 	if auth, _ := ctx.Value(authenticationKey{}).(*operationAuthentication); auth != nil {
 		client.sessionIdentity = auth.identity
 	}
