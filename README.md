@@ -1019,6 +1019,32 @@ round-trips before running structured user or group searches:
       a single forest Global Catalog and require explicit `trustedDomain`
       discovery and per-domain fan-out with partial-error reporting.
 
+### One-call client setup, `BulkReadProfile`, and AD user correlation (`UserIndex` / `UserIndexCache`)
+
+- **`adclient.BulkReadProfile()` & `adcli.ClientConfig.BuildWithCredentials` / `Open`:**
+  - `adclient.BulkReadProfile()` provides a validated, referral-safe read
+    profile (`PageSize: 500`, `MaxEntries: 20_000`, `MaxBytes: 32 MiB`,
+    `OperationTimeout: 10s`, `IgnoreSearchReferences: true`) tuned for
+    domain-wide scans and syncs so `DomainDnsZones`/`ForestDnsZones` search
+    references do not abort root-base user searches.
+  - `adcli.ClientConfig{Domain: ..., ReadProfile: adclient.BulkReadProfile()}.Open(credCfg)`
+    automatically synchronizes `Domain` ↔ `Realm` when only one is supplied,
+    builds credentials (including `auto` Windows SSPI / non-Windows FILE ccache
+    selection), and constructs an owned `*adclient.Client` with zero I/O.
+- **`directory.UserIndex` (`UserIndexAttributes`, `NewUserIndex`, `UserMatchQuery`):**
+  - Immutable, concurrency-safe, collision-rejecting AD user correlation index
+    mapping external HR/badge/ERP records (`Login`, `Email`, `EmployeeID`,
+    `GivenName`/`Surname`) to lowercased `sAMAccountName`.
+  - Strips `DOMAIN\` prefixes on logins, indexes only `smtp:`/`SMTP:` proxy
+    addresses, normalizes leading zeros on `employeeNumber`/`employeeID` in both
+    directions (preserving all-zero IDs like `"0000"`), and marks any colliding
+    key ambiguous (`""`) so users are never misattributed.
+- **`adclient.UserIndexCache`:**
+  - Stateful TTL-cached, singleflight-coalesced (`internal/flight.Group`),
+    panic-safe wrapper supporting either a borrowed `*adclient.Client` or a
+    short-lived `OpenClient` factory per refresh, with negative `ErrorBackoff`
+    and last-good snapshot retention during transient AD outages.
+
 ### Validated user-principal selectors (v0.8.1)
 
 `directory.UserByPrincipal(principal, realm string) (directory.Selector, error)`

@@ -1,6 +1,17 @@
 package adclient
 
-import adldap "github.com/otuschhoff/adkit/ldap"
+import (
+	"time"
+
+	adldap "github.com/otuschhoff/adkit/ldap"
+)
+
+const (
+	bulkPageSize         = 500
+	bulkMaxEntries       = 20_000
+	bulkMaxBytes         = 32 << 20
+	bulkOperationTimeout = 10 * time.Second
+)
 
 type (
 	// ReadProfile configures deadlines and policy for LDAP reads.
@@ -21,6 +32,21 @@ var ErrInvalidReadProfile = adldap.ErrInvalidReadProfile
 
 // DefaultReadProfile returns the default LDAP read policy and limits.
 func DefaultReadProfile() ReadProfile { return adldap.DefaultReadProfile() }
+
+// BulkReadProfile returns a bounded, referral-safe [ReadProfile] tuned for
+// domain-wide directory scans, exports, and user-enrichment caches (500-entry
+// pages, 20,000 max entries, 32 MiB max bytes, 10s operation timeout, and
+// IgnoreSearchReferences: true so domain-root searches skip DomainDnsZones,
+// ForestDnsZones, and Configuration search references without failing).
+func BulkReadProfile() ReadProfile {
+	profile := DefaultReadProfile()
+	profile.PageSize = bulkPageSize
+	profile.MaxEntries = bulkMaxEntries
+	profile.MaxBytes = bulkMaxBytes
+	profile.OperationTimeout = bulkOperationTimeout
+	profile.IgnoreSearchReferences = true
+	return profile
+}
 
 // ReadProfile returns the effective immutable profile without admission/I/O.
 func (client *Client) ReadProfile() ReadProfile {

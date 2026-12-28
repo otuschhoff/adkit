@@ -221,16 +221,53 @@ func TestClientConfigBuild(t *testing.T) {
 	}
 
 	// DNSDiagnostic without DNSProbeZone must fail closed.
-	if _, err := (ClientConfig{
+	if _, diagErr := (ClientConfig{
 		Domain: "example.test",
 		DNSDiagnostic: func(addns.DiagnosticResult) {
 		},
-	}).Build(kerberos.Options{}); err == nil {
+	}).Build(kerberos.Options{}); diagErr == nil {
 		t.Fatal("expected DNSDiagnostic without DNSProbeZone to fail ClientConfig.Build")
 	}
 
-	if _, err := (ClientConfig{Domain: "127.0.0.1"}).Build(kerberos.Options{}); err == nil {
+	if _, ipErr := (ClientConfig{Domain: "127.0.0.1"}).Build(kerberos.Options{}); ipErr == nil {
 		t.Fatal("expected IP literal Domain to fail ClientConfig.Build")
+	}
+
+	// BuildWithCredentials syncs Domain <-> Realm, forwards ReadProfile, and Open constructs a Client without I/O.
+	adOpts, err := (ClientConfig{
+		Domain:      "corp.example.test",
+		ReadProfile: adclient.BulkReadProfile(),
+	}).BuildWithCredentials(CredentialConfig{
+		Source:    "keytab",
+		Keytab:    "FILE:svc.keytab",
+		Principal: "svc",
+	})
+	if err != nil {
+		t.Fatalf("BuildWithCredentials(domain->realm): %v", err)
+	}
+	if adOpts.DNS.Domain != "corp.example.test" ||
+		adOpts.Credentials.Realm != "CORP.EXAMPLE.TEST" ||
+		adOpts.Credentials.Principal != "svc@CORP.EXAMPLE.TEST" ||
+		!adOpts.ReadProfile.IgnoreSearchReferences ||
+		adOpts.ReadProfile.MaxEntries != 20_000 {
+		t.Fatalf("unexpected BuildWithCredentials ADOptions: domain=%q creds=%+v profile=%+v", adOpts.DNS.Domain, adOpts.Credentials, adOpts.ReadProfile)
+	}
+
+	// Realm-only input infers Domain automatically.
+	opened, err := (ClientConfig{
+		ReadProfile: adclient.BulkReadProfile(),
+	}).Open(CredentialConfig{
+		Source:    "keytab",
+		Keytab:    "svc.keytab",
+		Principal: "svc",
+		Realm:     "CORP.EXAMPLE.TEST",
+	})
+	if err != nil {
+		t.Fatalf("ClientConfig.Open(realm->domain): %v", err)
+	}
+	defer func() { _ = opened.Close(t.Context()) }()
+	if !opened.ReadProfile().IgnoreSearchReferences || opened.ReadProfile().MaxEntries != 20_000 {
+		t.Fatalf("opened client ReadProfile = %+v, want BulkReadProfile", opened.ReadProfile())
 	}
 }
 

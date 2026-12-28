@@ -20,14 +20,15 @@ const (
 )
 
 // ClientConfig holds plain CLI-supplied Active Directory DNS, discovery,
-// LDAP protection/TLS trust, and observability settings used to build
-// [adclient.ADOptions].
+// LDAP protection/TLS trust, read policy, and observability settings used to
+// build [adclient.ADOptions].
 type ClientConfig struct {
 	Domain        string
 	DNSServers    []string
 	DNSProbeZone  string
 	Protection    string // "gss_seal" (default when LDAPCA is empty) or "tls"
 	LDAPCA        string
+	ReadProfile   adclient.ReadProfile
 	Logger        *slog.Logger
 	Hooks         observe.Hooks
 	DNSSummary    func(dns.SummaryEvent)
@@ -101,7 +102,42 @@ func (c ClientConfig) Build(credentials kerberos.Options) (adclient.ADOptions, e
 		Protection:  protection,
 		Hooks:       hooks,
 		DNSSummary:  c.DNSSummary,
+		ReadProfile: c.ReadProfile,
 	}, nil
+}
+
+// BuildWithCredentials synchronizes Domain and credCfg.Realm when only one is
+// provided, builds [kerberos.Options] via [CredentialConfig.Build], and returns
+// the composed [adclient.ADOptions]. It performs no network I/O.
+func (c ClientConfig) BuildWithCredentials(credCfg CredentialConfig) (adclient.ADOptions, error) {
+	cfg := c
+	creds := credCfg
+	if strings.TrimSpace(cfg.Domain) == "" && strings.TrimSpace(creds.Realm) != "" {
+		cfg.Domain = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(creds.Realm), "."))
+	}
+	if strings.TrimSpace(creds.Realm) == "" && strings.TrimSpace(cfg.Domain) != "" {
+		creds.Realm = strings.ToUpper(strings.TrimSuffix(strings.TrimSpace(cfg.Domain), "."))
+	}
+	credOpts, err := creds.Build()
+	if err != nil {
+		return adclient.ADOptions{}, fmt.Errorf("build AD credentials: %w", err)
+	}
+	return cfg.Build(credOpts)
+}
+
+// Open validates c and credCfg via [ClientConfig.BuildWithCredentials] and
+// constructs an owned [*adclient.Client] via [adclient.NewAD] without I/O.
+// Callers must close the returned client when done.
+func (c ClientConfig) Open(credCfg CredentialConfig) (*adclient.Client, error) {
+	adOpts, err := c.BuildWithCredentials(credCfg)
+	if err != nil {
+		return nil, err
+	}
+	client, err := adclient.NewAD(adOpts)
+	if err != nil {
+		return nil, fmt.Errorf("create AD client: %w", err)
+	}
+	return client, nil
 }
 
 func resolveLDAPProtection(rawProtection, rawCAFile string) (string, *adclient.Trust, error) {
