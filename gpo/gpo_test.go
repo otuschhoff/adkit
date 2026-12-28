@@ -25,12 +25,12 @@ func TestRegistryPOLStrictValidation(t *testing.T) {
 		t.Fatalf("round trip: %+v, %v", got, err)
 	}
 	for _, malformed := range [][]byte{encoded[:len(encoded)-2], encoded[:7], append(encoded, 1)} {
-		if got, err := gpo.ParseRegistryPOLStrict(malformed, gpo.ScopeComputer); !errors.Is(err, gpo.ErrMalformed) || got != nil {
-			t.Fatalf("malformed file returned %+v, %v", got, err)
+		if parsed, parseErr := gpo.ParseRegistryPOLStrict(malformed, gpo.ScopeComputer); !errors.Is(parseErr, gpo.ErrMalformed) || parsed != nil {
+			t.Fatalf("malformed file returned %+v, %v", parsed, parseErr)
 		}
 		var details gpo.SYSVOLDetails
-		if _, err := gpo.ParseFile("Machine/Registry.pol", malformed, &details); !errors.Is(err, gpo.ErrMalformed) {
-			t.Fatalf("ParseFile did not report malformed policy: %v", err)
+		if _, fileErr := gpo.ParseFile("Machine/Registry.pol", malformed, &details); !errors.Is(fileErr, gpo.ErrMalformed) {
+			t.Fatalf("ParseFile did not report malformed policy: %v", fileErr)
 		}
 	}
 

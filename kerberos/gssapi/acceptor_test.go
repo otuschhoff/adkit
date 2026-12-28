@@ -186,8 +186,8 @@ func TestGSSAPIAcceptorReplayCacheAndTicketFlags(t *testing.T) {
 	t.Cleanup(func() { _ = acc1.Close() })
 	acc1.SetReplayCache(cache)
 
-	if _, established, err := acc1.Accept(apReq); err != nil || !established {
-		t.Fatalf("first Accept failed: established=%v err=%v", established, err)
+	if _, established, acceptErr := acc1.Accept(apReq); acceptErr != nil || !established {
+		t.Fatalf("first Accept failed: established=%v err=%v", established, acceptErr)
 	}
 
 	// Cross-session replay of the exact AP-REQ must fail with ErrReplayDetected.

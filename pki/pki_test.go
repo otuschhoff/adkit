@@ -14,6 +14,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -302,17 +303,24 @@ func TestWritePrivateKeyFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Fatalf("mode = %o, want 0600", info.Mode().Perm())
 	}
-
-	// Symlink target must be rejected.
-	linkPath := filepath.Join(dir, "link.key")
-	if err := os.Symlink(keyPath, linkPath); err != nil {
-		t.Fatal(err)
+	written, err := os.ReadFile(keyPath) //nolint:gosec // Test reads private key written inside t.TempDir().
+	if err != nil || !bytes.Equal(written, payload) {
+		t.Fatalf("key content = (%q, %v), want %q", written, err, payload)
 	}
-	if err := WritePrivateKeyFile(linkPath, payload); err == nil || !strings.Contains(err.Error(), "symlink") {
-		t.Fatalf("expected symlink rejection, got %v", err)
+
+	// Symlink target must be rejected (requires symlink privilege on Windows).
+	linkPath := filepath.Join(dir, "link.key")
+	if symErr := os.Symlink(keyPath, linkPath); symErr != nil {
+		if runtime.GOOS == "windows" {
+			return
+		}
+		t.Fatal(symErr)
+	}
+	if linkErr := WritePrivateKeyFile(linkPath, payload); linkErr == nil || !strings.Contains(linkErr.Error(), "symlink") {
+		t.Fatalf("expected symlink rejection, got %v", linkErr)
 	}
 }
 

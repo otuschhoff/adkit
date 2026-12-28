@@ -115,14 +115,14 @@ func TestCLDAPEXMalformedNamesAndFields(t *testing.T) {
 	// RFC 1035 §2.3.4 / [MS-ADTS] §6.3.1.9 wire-length boundary:
 	// 3*64 + 62 + 1 = 255 wire bytes (253 textual chars) must succeed;
 	// 3*64 + 63 + 1 = 256 wire bytes (254 textual chars) must fail.
-	buildBoundaryName := func(lastLabelLen int) []byte {
+	buildBoundaryName := func(lastLabelLen byte) []byte {
 		var name []byte
 		for range 3 {
 			name = append(name, 63)
 			name = append(name, bytes.Repeat([]byte{'a'}, 63)...)
 		}
-		name = append(name, byte(lastLabelLen))
-		name = append(name, bytes.Repeat([]byte{'b'}, lastLabelLen)...)
+		name = append(name, lastLabelLen)
+		name = append(name, bytes.Repeat([]byte{'b'}, int(lastLabelLen))...)
 		name = append(name, 0)
 		return name
 	}

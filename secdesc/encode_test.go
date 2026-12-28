@@ -234,8 +234,8 @@ func TestEncodeEmptyAndNullDACL(t *testing.T) {
 	}
 
 	// Invalid revision rejected.
-	if _, err := secdesc.Encode(secdesc.SecurityDescriptor{Revision: 2}); !errors.Is(err, secdesc.ErrMalformed) {
-		t.Fatalf("bad revision err = %v, want ErrMalformed", err)
+	if _, revErr := secdesc.Encode(secdesc.SecurityDescriptor{Revision: 2}); !errors.Is(revErr, secdesc.ErrMalformed) {
+		t.Fatalf("bad revision err = %v, want ErrMalformed", revErr)
 	}
 
 	// [MS-DTYP] §2.4.5: explicit ACL revision 2 cannot encode object ACEs.
@@ -243,27 +243,27 @@ func TestEncodeEmptyAndNullDACL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := secdesc.Encode(secdesc.SecurityDescriptor{
+	if _, objErr := secdesc.Encode(secdesc.SecurityDescriptor{
 		DACL: &secdesc.ACL{
 			Revision: 2,
 			ACEs: []secdesc.ACE{
 				{Type: secdesc.ACETypeAccessAllowedObject, AccessMask: 0x10, SID: sys},
 			},
 		},
-	}); !errors.Is(err, secdesc.ErrMalformed) {
-		t.Fatalf("ACL rev 2 with object ACE err = %v, want ErrMalformed", err)
+	}); !errors.Is(objErr, secdesc.ErrMalformed) {
+		t.Fatalf("ACL rev 2 with object ACE err = %v, want ErrMalformed", objErr)
 	}
 
 	// Non-callback standard and object ACEs must reject ApplicationData on encode.
 	for _, aceType := range []uint8{secdesc.ACETypeAccessAllowed, secdesc.ACETypeAccessAllowedObject} {
-		if _, err := secdesc.Encode(secdesc.SecurityDescriptor{
+		if _, appErr := secdesc.Encode(secdesc.SecurityDescriptor{
 			DACL: &secdesc.ACL{
 				ACEs: []secdesc.ACE{
 					{Type: aceType, AccessMask: 0x10, SID: sys, ApplicationData: []byte{1, 2, 3, 4}},
 				},
 			},
-		}); !errors.Is(err, secdesc.ErrMalformed) {
-			t.Fatalf("non-callback ACE 0x%02x with ApplicationData err = %v, want ErrMalformed", aceType, err)
+		}); !errors.Is(appErr, secdesc.ErrMalformed) {
+			t.Fatalf("non-callback ACE 0x%02x with ApplicationData err = %v, want ErrMalformed", aceType, appErr)
 		}
 	}
 }

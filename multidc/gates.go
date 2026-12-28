@@ -107,31 +107,37 @@ func FanOut(ctx context.Context, size, width int, work func(int)) {
 	)
 	for range min(size, max(1, width)) {
 		workers.Go(func() {
-			defer func() {
-				if recovered := recover(); recovered != nil {
-					panicMu.Lock()
-					if !hasPanic {
-						firstPanic = recovered
-						hasPanic = true
-					}
-					panicMu.Unlock()
-				}
-			}()
-			for {
-				if ctx.Err() != nil {
-					return
-				}
-				idx := int(next.Add(1) - 1)
-				if idx >= size {
-					return
-				}
-				work(idx)
-			}
+			defer recordFirstPanic(&panicMu, &firstPanic, &hasPanic)
+			runFanOutWorker(ctx, size, &next, work)
 		})
 	}
 	workers.Wait()
 	if hasPanic {
 		panic(firstPanic)
+	}
+}
+
+func recordFirstPanic(mu *sync.Mutex, first *any, has *bool) {
+	if recovered := recover(); recovered != nil {
+		mu.Lock()
+		if !*has {
+			*first = recovered
+			*has = true
+		}
+		mu.Unlock()
+	}
+}
+
+func runFanOutWorker(ctx context.Context, size int, next *atomic.Int64, work func(int)) {
+	for {
+		if ctx.Err() != nil {
+			return
+		}
+		idx := int(next.Add(1) - 1)
+		if idx >= size {
+			return
+		}
+		work(idx)
 	}
 }
 
