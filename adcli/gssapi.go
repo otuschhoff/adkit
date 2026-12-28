@@ -16,6 +16,7 @@ import (
 const (
 	defaultGSSAPITimeout      = 10 * time.Second
 	defaultGSSAPICloseTimeout = time.Second
+	maxGSSAPITokenBytes       = 1 << 20 // 1 MiB safety bound for incoming server GSSAPI tokens
 )
 
 // GSSAPIOptions configures [PlanGSSAPI] and [NewGSSAPIInitiator] for
@@ -120,11 +121,14 @@ func PlanGSSAPI(opts GSSAPIOptions) (GSSAPIPlan, error) {
 // completes or fails to release all resources in reverse order.
 type GSSAPIInitiator struct {
 	plan            GSSAPIPlan
+	pool            *GSSAPIPool
+	poolOpts        GSSAPIOptions
 	canonicalizeSPN bool
 	timeout         time.Duration
 
 	mu       sync.Mutex
 	closed   bool
+	pooledRT *gssapiRuntime
 	adClient *adclient.Client
 	creds    *kerberos.Credentials
 	lease    *kerberos.Lease
@@ -180,22 +184,29 @@ func (g *GSSAPIInitiator) InitialToken(ctx context.Context, targetSPN string) ([
 	opCtx, cancel := context.WithTimeout(ctx, g.timeout)
 	defer cancel()
 
-	adClient, creds, dnsCli, err := g.openCredentials()
+	pooledRT, adClient, creds, dnsCli, err := g.acquireOwner(opCtx)
 	if err != nil {
 		return nil, err
 	}
 	cleanupOwner := func() {
 		closeCtx, closeCancel := context.WithTimeout(context.WithoutCancel(opCtx), defaultGSSAPICloseTimeout)
 		defer closeCancel()
-		if adClient != nil {
+		switch {
+		case pooledRT != nil:
+			pooledRT.release(closeCtx)
+		case adClient != nil:
 			_ = adClient.Close(closeCtx)
-		} else if creds != nil {
+		case creds != nil:
 			_ = creds.Close(closeCtx)
 		}
 	}
 
 	if g.canonicalizeSPN {
-		spn = addns.CanonicalizeSPN(opCtx, dnsCli, spn)
+		if pooledRT != nil {
+			spn = pooledRT.canonicalizeSPN(opCtx, spn)
+		} else {
+			spn = addns.CanonicalizeSPN(opCtx, dnsCli, spn)
+		}
 	}
 
 	lease, err := creds.Acquire(opCtx)
@@ -225,15 +236,30 @@ func (g *GSSAPIInitiator) InitialToken(ctx context.Context, targetSPN string) ([
 		cleanupOwner()
 		return nil, kerberos.ErrClosed
 	}
-	g.adClient = adClient
-	if adClient == nil {
-		g.creds = creds
+	g.pooledRT = pooledRT
+	if pooledRT == nil {
+		g.adClient = adClient
+		if adClient == nil {
+			g.creds = creds
+		}
 	}
 	g.lease = lease
 	g.secCtx = secCtx
 	g.spn = spn
 	g.mu.Unlock()
 	return tok, nil
+}
+
+func (g *GSSAPIInitiator) acquireOwner(ctx context.Context) (*gssapiRuntime, *adclient.Client, *kerberos.Credentials, *addns.Client, error) {
+	if g.pool != nil {
+		rt, err := g.pool.acquireRuntime(ctx, g.poolOpts, g.plan)
+		if err != nil {
+			return nil, nil, nil, nil, err
+		}
+		return rt, nil, rt.creds, rt.dnsCli, nil
+	}
+	adClient, creds, dnsCli, err := g.openCredentials()
+	return nil, adClient, creds, dnsCli, err
 }
 
 func (g *GSSAPIInitiator) openCredentials() (*adclient.Client, *kerberos.Credentials, *addns.Client, error) {
@@ -254,10 +280,13 @@ func (g *GSSAPIInitiator) openCredentials() (*adclient.Client, *kerberos.Credent
 
 // Step processes a follow-up server GSSAPI token (e.g. mutual authentication
 // AP-REP) and returns any response token bytes. An empty input slice is a
-// no-op returning (nil, nil).
+// no-op returning (nil, nil); tokens exceeding 1 MiB are rejected fail-closed.
 func (g *GSSAPIInitiator) Step(in []byte) ([]byte, error) {
 	if g == nil {
 		return nil, kerberos.ErrClosed
+	}
+	if len(in) > maxGSSAPITokenBytes {
+		return nil, fmt.Errorf("GSSAPI server token length %d exceeds %d byte limit", len(in), maxGSSAPITokenBytes)
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -295,10 +324,12 @@ func (g *GSSAPIInitiator) Close(ctx context.Context) error {
 	g.closed = true
 	secCtx := g.secCtx
 	lease := g.lease
+	pooledRT := g.pooledRT
 	adClient := g.adClient
 	creds := g.creds
 	g.secCtx = nil
 	g.lease = nil
+	g.pooledRT = nil
 	g.adClient = nil
 	g.creds = nil
 	g.mu.Unlock()
@@ -310,13 +341,16 @@ func (g *GSSAPIInitiator) Close(ctx context.Context) error {
 	if lease != nil {
 		lease.Release()
 	}
-	if adClient == nil && creds == nil {
+	if pooledRT == nil && adClient == nil && creds == nil {
 		return closeErr
 	}
 	if ctx == nil {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(context.Background(), defaultGSSAPICloseTimeout)
 		defer cancel()
+	}
+	if pooledRT != nil {
+		pooledRT.release(ctx)
 	}
 	if adClient != nil {
 		closeErr = errors.Join(closeErr, adClient.Close(ctx))

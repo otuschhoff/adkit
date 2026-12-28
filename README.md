@@ -1047,13 +1047,18 @@ round-trips before running structured user or group searches:
 
 ### Non-LDAP GSSAPI authentication (`adcli.GSSAPIInitiator`, `addns.CanonicalizeSPN`, `keytab.InspectAndSelectAccount`)
 
-- **`adcli.GSSAPIInitiator` & `adcli.PlanGSSAPI`:**
+- **`adcli.GSSAPIInitiator`, `adcli.GSSAPIPool` & `adcli.PlanGSSAPI`:**
   - Encapsulates the full client-side Kerberos GSSAPI handshake lifecycle for
     non-LDAP protocols (MSSQL TDS, PostgreSQL, HTTP Negotiate, WinRM, SMTP/IMAP):
     explicit `krb5.ini` static-KDC overrides (`ConfigFile`) vs AD-aware DNS KDC
     discovery (`adclient.NewAD`), optional SPN CNAME canonicalization,
-    credential acquisition (`Lease`), `SecurityContext` stepping (`InitialToken`
-    / `Step`), and reverse-order cleanup (`Close`).
+    credential acquisition (`Lease`), bounded `SecurityContext` stepping
+    (`InitialToken` / `Step`, enforcing a 1 MiB server token limit), and
+    reverse-order cleanup (`Close`).
+  - `adcli.NewGSSAPIPool` shares bounded, ref-counted, singleflight-coalesced
+    AD-DNS/Kerberos runtimes (and TTL-cached canonicalized SPNs) across pooled
+    connections (e.g. `database/sql`) so concurrent reconnects reuse cached
+    TGTs and service tickets without re-running discovery or AS-REQ exchanges.
 - **`addns.CanonicalizeSPN(ctx, dnsClient, spn)`:**
   - Resolves DNS CNAMEs for `service/host`, `service/host:port`, and optional
     `@REALM` SPNs using the AD-aware `addns.Client` first (crucial in split-DNS
