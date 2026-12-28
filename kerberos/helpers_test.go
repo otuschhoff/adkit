@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/otuschhoff/adkit/internal/testpki"
@@ -135,6 +136,10 @@ func TestValidateRealmAndSPN(t *testing.T) {
 		if _, badErr := kerberos.ValidateSPN(bad); badErr == nil {
 			t.Fatalf("expected ValidateSPN(%q) to fail", bad)
 		}
+	}
+
+	if got, want := kerberos.SSPISupported(), runtime.GOOS == "windows"; got != want {
+		t.Fatalf("SSPISupported() = %v, want %v on %s", got, want, runtime.GOOS)
 	}
 }
 

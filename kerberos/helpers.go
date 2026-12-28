@@ -106,6 +106,15 @@ func (o Options) SourcePath(source Source) string {
 	}
 }
 
+// SSPISupported reports whether the current operating system supports native
+// Windows SSPI Kerberos authentication ([SourceSSPI]). It performs no I/O and
+// does not probe the LSA ticket cache; on Windows, [adcli.CredentialConfig]
+// with Source ""/"auto" automatically selects SourceSSPI when no explicit
+// keytab, PKINIT, ccache, or password credential is configured.
+func SSPISupported() bool {
+	return runtime.GOOS == "windows"
+}
+
 // ValidateRealm trims spaces around raw, rejects empty strings or forbidden
 // realm characters (control characters, whitespace, '/', '@'), and returns
 // the canonical uppercase Kerberos realm.

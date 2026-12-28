@@ -27,7 +27,7 @@ go get github.com/otuschhoff/adkit/pki@latest
 | Package | Contract |
 |---|---|
 | [adclient](adclient) | Combined AD application client: shared AD DNS, discovery, credentials, protected reads and explicitly enabled pinned broker mutations |
-| [adcli](adcli) | Opt-in, flag-library-agnostic CLI glue for Kerberos credential selection/fallback (`CredentialConfig`), `adclient.ADOptions` wiring (`ClientConfig`), and actionable DNS failure summaries (`SummarizeDNSFailure`) |
+| [adcli](adcli) | Opt-in, flag-library-agnostic CLI glue for Kerberos credential selection/fallback (`CredentialConfig`, including automatic Windows SSPI / non-Windows FILE ccache discovery in `auto` mode and explicit overrides), `adclient.ADOptions` wiring (`ClientConfig`), and actionable DNS failure summaries (`SummarizeDNSFailure`) |
 | [addns](addns) | AD-aware DNS client: qualified AD servers and cache-free all-name queries; no LDAP/Kerberos |
 | [dns](dns) | Generic DNS client: explicit servers, cache-free typed queries; no AD discovery |
 | [ldap](ldap) | Fixed-endpoint protected LDAP with explicit trust, bounded reads and opt-in mutations; no Kerberos/discovery dependency |
@@ -47,7 +47,7 @@ go get github.com/otuschhoff/adkit/pki@latest
 | [discovery/netlogon](discovery/netlogon) | Optional unauthenticated CLDAP site hints, not authorization |
 | [kerberos/keytab](kerberos/keytab) | Read-only principal inspection and selection |
 | [kerberos/prompt](kerberos/prompt) | Opt-in interactive controlling-terminal (`/dev/tty` on Linux/macOS, `CONIN$`/`CONOUT$` on Windows) Kerberos password prompt leaf with injectable `Terminal` (no credential storage or network I/O) |
-| [hostinfo](hostinfo) | Opt-in cross-platform host FQDN and AD DNS domain discovery leaf (`os.Hostname` + `/etc/resolv.conf` on Linux/macOS, `GetComputerNameExW` on Windows; no network I/O or implicit host integration) |
+| [hostinfo](hostinfo) | Opt-in cross-platform host FQDN and AD DNS domain discovery leaf (`DiscoverHost`, `ResolveDomain` for remote-host/realm/env/OS precedence, `os.Hostname` + `/etc/resolv.conf` on Linux/macOS, `GetComputerNameExW` on Windows; no network I/O or implicit host integration) |
 | [kerberos/gssapi](kerberos/gssapi) | LDAP SASL initiator when the caller already owns a service ticket and session key |
 | [kerberos/discovery](kerberos/discovery) | Optional locator-to-KDC-provider adapter |
 | [ldap/gssapi](ldap/gssapi) | Optional borrowed Kerberos binder |

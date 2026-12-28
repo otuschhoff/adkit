@@ -8,6 +8,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
+	"net/netip"
+	"os"
 	"strings"
 
 	"github.com/otuschhoff/adkit/internal/dnsname"
@@ -32,10 +35,17 @@ const (
 
 // HostDomain returns the lowercase DNS domain suffix after the first dot in
 // host (with surrounding whitespace and any trailing dot trimmed). It returns
-// "" when host is not a valid DNS name, has no dot, or its suffix is
-// "localdomain" or "localhost" (case-insensitive).
+// "" when host is not a valid DNS name, is an IP literal, has no dot, or its
+// suffix is "localdomain" or "localhost" (case-insensitive).
 func HostDomain(host string) string {
-	normalized, ok := normalizeDNSName(host)
+	trimmed := strings.TrimSpace(host)
+	if trimmed == "" {
+		return ""
+	}
+	if _, err := netip.ParseAddr(strings.TrimSuffix(trimmed, ".")); err == nil {
+		return ""
+	}
+	normalized, ok := normalizeDNSName(trimmed)
 	if !ok {
 		return ""
 	}
@@ -44,6 +54,101 @@ func HostDomain(host string) string {
 		return ""
 	}
 	return suffix
+}
+
+// ResolveDomain resolves a validated lowercase Active Directory DNS domain
+// name (without trailing dot) for tools connecting to a remote service. It
+// performs no network I/O and is opt-in (never implicitly wired into
+// adclient.NewAD).
+//
+// Precedence order:
+//  1. explicit: an explicit domain or Kerberos realm (for example
+//     "CORP.EXAMPLE.COM"). When non-empty, it is validated strictly as a DNS
+//     name and rejects invalid syntax, IP literals, or ignored local suffixes
+//     ("localdomain", "localhost") WITHOUT wrapping [ErrHostDomainUnavailable],
+//     so callers can distinguish bad user configuration from an unjoined host.
+//  2. remoteHost: optional remote target hostname or "host:port" (for example
+//     "sql01.corp.example.com:1433"). IP literals, bare short hostnames, and
+//     localdomain/localhost targets cleanly fall through to OS discovery.
+//  3. USERDNSDOMAIN environment variable (commonly populated in Windows domain
+//     user sessions even when the machine's primary DNS suffix differs). Empty,
+//     malformed, or localdomain/localhost values fall through to step 4.
+//  4. [PlatformDomain] (/etc/resolv.conf search/domain on Unix,
+//     GetComputerNameExW ComputerNameDnsDomain on Windows).
+//  5. Otherwise returns an error wrapping [ErrHostDomainUnavailable].
+func ResolveDomain(explicit, remoteHost string) (string, error) {
+	return resolveDomain(explicit, remoteHost, os.Getenv, PlatformDomain)
+}
+
+func resolveDomain(
+	explicit, remoteHost string,
+	getenv func(string) string,
+	getPlatformDomain func() (string, error),
+) (string, error) {
+	if raw := strings.TrimSpace(explicit); raw != "" {
+		if _, err := netip.ParseAddr(strings.TrimSuffix(raw, ".")); err == nil {
+			return "", fmt.Errorf("invalid explicit AD domain %q: IP literal is not a DNS domain", explicit)
+		}
+		dom, valid := normalizeDNSName(raw)
+		if !valid || isIgnoredHostSuffix(dom) {
+			return "", fmt.Errorf("invalid explicit AD domain %q", explicit)
+		}
+		return dom, nil
+	}
+
+	if dom := remoteHostDomain(remoteHost); dom != "" {
+		return dom, nil
+	}
+
+	if getenv != nil {
+		if envDom, ok := usableDomainCandidate(getenv("USERDNSDOMAIN")); ok {
+			return envDom, nil
+		}
+	}
+
+	if getPlatformDomain == nil {
+		return "", ErrHostDomainUnavailable
+	}
+	rawPlatform, err := getPlatformDomain()
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", ErrHostDomainUnavailable, err)
+	}
+	if dom, ok := usableDomainCandidate(rawPlatform); ok {
+		return dom, nil
+	}
+	if strings.TrimSpace(rawPlatform) == "" {
+		return "", ErrHostDomainUnavailable
+	}
+	return "", fmt.Errorf("%w: unusable platform domain %q", ErrHostDomainUnavailable, rawPlatform)
+}
+
+func remoteHostDomain(remoteHost string) string {
+	raw := strings.TrimSpace(remoteHost)
+	if raw == "" {
+		return ""
+	}
+	// Strip optional :port (including bracketed IPv6 [::1]:1433) before extracting domain suffix.
+	if host, _, err := net.SplitHostPort(raw); err == nil {
+		raw = host
+	}
+	// Strip brackets from bare bracketed IPv6 literal [::1].
+	raw = strings.TrimPrefix(strings.TrimSuffix(raw, "]"), "[")
+	return HostDomain(raw)
+}
+
+func usableDomainCandidate(raw string) (string, bool) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", false
+	}
+	if _, err := netip.ParseAddr(strings.TrimSuffix(trimmed, ".")); err == nil {
+		return "", false
+	}
+	dom, valid := normalizeDNSName(trimmed)
+	if !valid || isIgnoredHostSuffix(dom) {
+		return "", false
+	}
+	return dom, true
 }
 
 func isIgnoredHostSuffix(suffix string) bool {
