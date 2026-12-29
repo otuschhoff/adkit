@@ -138,6 +138,25 @@ func (a *Acceptor) Accept(input []byte) ([]byte, bool, error) {
 	return reply, true, nil
 }
 
+// Principal returns the authenticated client principal ("user@REALM") and
+// realm after [Acceptor.Accept] has established the security context.
+//
+// This supports non-SASL server protocols such as RFC 4559 HTTP Negotiate
+// (SPNEGO) that verify an AP-REQ without running an RFC 4752 SASL security-layer
+// exchange. Before [Acceptor.Accept] succeeds or after [Acceptor.Close],
+// Principal returns ("", "", false).
+func (a *Acceptor) Principal() (string, string, bool) {
+	if a == nil {
+		return "", "", false
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.state == acceptorStateNew || a.state == acceptorStateClosed || a.principal == "" {
+		return "", "", false
+	}
+	return a.principal, a.realm, true
+}
+
 func (a *Acceptor) decryptAndVerifyAPReqLocked(req *messages.APReq) error {
 	if err := a.decryptTicket(&req.Ticket); err != nil {
 		return fmt.Errorf("GSSAPI acceptor: decrypt service ticket: %w", err)
@@ -381,6 +400,8 @@ func (a *Acceptor) disposeLocked() {
 	a.ekey = types.EncryptionKey{}
 	clear(a.saslKey.KeyValue)
 	a.saslKey = types.EncryptionKey{}
+	a.principal = ""
+	a.realm = ""
 	a.decryptTicket = nil
 	a.state = acceptorStateClosed
 }

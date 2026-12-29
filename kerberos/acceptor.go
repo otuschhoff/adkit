@@ -25,29 +25,42 @@ type AcceptorOptions struct {
 	// ClockSkew is the maximum allowed clock difference for tickets and
 	// authenticators (defaults to 5 minutes when zero).
 	ClockSkew time.Duration
+	// ReplayCacheMaxEntries bounds the shared cross-session RFC 4120 §3.2.3
+	// AP-REQ replay cache attached to every session created by [Acceptor.NewSession].
+	// Values <= 0 default to 8,192 entries. When full without expired entries to
+	// reclaim, sessions fail closed with [gssapi.ErrReplayCacheFull].
+	ReplayCacheMaxEntries int
 }
 
-// AcceptorSession handles one client's GSSAPI mutual-authentication and
-// RFC 4752 SASL security-layer exchange.
+// AcceptorSession handles one client's GSSAPI mutual-authentication exchange
+// and optional RFC 4752 SASL security-layer negotiation.
 type AcceptorSession interface {
 	Accept(token []byte) (reply []byte, established bool, err error)
+	// Principal returns the verified client principal ("user@REALM") and realm
+	// after Accept establishes the context, or ("", "", false) before Accept or
+	// after Close. This enables non-SASL server protocols such as RFC 4559 HTTP
+	// Negotiate (SPNEGO) to extract the client identity directly after Accept.
+	Principal() (principal, realm string, ok bool)
 	NegotiateSASL(input []byte) (output []byte, principal, realm string, err error)
 	Close() error
 }
 
-// Acceptor owns a private service keytab and creates concurrent-safe
-// [AcceptorSession] instances for server-side GSSAPI authentication.
-// Call [Acceptor.Close] when done to erase keytab key material.
+// Acceptor owns a private service keytab and a shared cross-session AP-REQ
+// replay cache, creating concurrent-safe [AcceptorSession] instances for
+// server-side GSSAPI authentication. Call [Acceptor.Close] when done to erase
+// keytab key material.
 type Acceptor struct {
 	mu               sync.RWMutex
 	closed           bool
 	keytab           *keytab.Keytab
 	servicePrincipal string
 	clockSkew        time.Duration
+	replayCache      *gssapi.ReplayCache
 }
 
 // NewAcceptor loads and validates opts.Keytab via hardened private-file checks
-// and returns a server-side GSSAPI [Acceptor].
+// and returns a server-side GSSAPI [Acceptor] with an attached cross-session
+// AP-REQ replay cache.
 func NewAcceptor(opts AcceptorOptions) (*Acceptor, error) {
 	path := strings.TrimSpace(opts.Keytab)
 	if path == "" {
@@ -72,11 +85,12 @@ func NewAcceptor(opts AcceptorOptions) (*Acceptor, error) {
 		keytab:           kt,
 		servicePrincipal: spn,
 		clockSkew:        opts.ClockSkew,
+		replayCache:      gssapi.NewReplayCache(opts.ReplayCacheMaxEntries, opts.ClockSkew),
 	}, nil
 }
 
-// NewSession creates a per-connection [AcceptorSession]. It fails with
-// [ErrClosed] if a has been closed.
+// NewSession creates a per-connection [AcceptorSession] wired to a's shared
+// replay cache. It fails with [ErrClosed] if a has been closed.
 //
 //nolint:ireturn // AcceptorSession is the public per-connection GSSAPI acceptor contract.
 func (a *Acceptor) NewSession(ctx context.Context, _ *tls.ConnectionState) (AcceptorSession, error) {
@@ -90,12 +104,14 @@ func (a *Acceptor) NewSession(ctx context.Context, _ *tls.ConnectionState) (Acce
 	}
 	spn := a.servicePrincipal
 	skew := a.clockSkew
+	rc := a.replayCache
 	a.mu.RUnlock()
 
 	session, err := gssapi.NewAcceptorWithDecryptor(a.decryptTicket, spn, skew)
 	if err != nil {
 		return nil, fmt.Errorf("new GSSAPI acceptor session: %w", err)
 	}
+	session.SetReplayCache(rc)
 	return session, nil
 }
 

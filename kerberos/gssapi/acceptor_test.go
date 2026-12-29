@@ -239,6 +239,9 @@ func TestGSSAPIAcceptorReplayCacheAndTicketFlags(t *testing.T) {
 	// Nil acceptor methods must not panic.
 	var nilAcc *Acceptor
 	nilAcc.SetReplayCache(cache)
+	if p, r, ok := nilAcc.Principal(); ok || p != "" || r != "" {
+		t.Fatalf("nil Acceptor.Principal() = (%q, %q, %v), want (\"\", \"\", false)", p, r, ok)
+	}
 	if _, _, err := nilAcc.Accept(apReq); err == nil {
 		t.Fatal("expected error from nil Acceptor.Accept")
 	}
@@ -247,6 +250,88 @@ func TestGSSAPIAcceptorReplayCacheAndTicketFlags(t *testing.T) {
 	}
 	if err := nilAcc.Close(); err != nil {
 		t.Fatalf("nil Acceptor.Close = %v, want nil", err)
+	}
+}
+
+func TestGSSAPIAcceptorPrincipalLifecycle(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now().UTC()
+	kt := keytab.New()
+	if err := kt.AddEntry("HTTP/seki.example.test", "EXAMPLE.TEST", []byte("http-service-secret"), now, 1, 18); err != nil {
+		t.Fatal(err)
+	}
+	defer clear(kt.Entries[0].Key.KeyValue)
+
+	ticket, sessionKey, err := messages.NewTicket(
+		types.PrincipalName{NameType: 1, NameString: []string{"bob"}},
+		"EXAMPLE.TEST",
+		types.PrincipalName{NameType: 2, NameString: []string{"HTTP", "seki.example.test"}},
+		"EXAMPLE.TEST",
+		types.NewKrbFlags(),
+		kt,
+		18,
+		1,
+		now.Add(-time.Minute),
+		now.Add(-time.Minute),
+		now.Add(time.Hour),
+		now.Add(2*time.Hour),
+	)
+	if err != nil {
+		t.Fatalf("NewTicket: %v", err)
+	}
+	krbClient, err := client.NewWithKeytab("bob", "EXAMPLE.TEST", keytab.New(), krbconfig.New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(krbClient.Destroy)
+
+	initiator := NewInitiator(krbClient, ticket, sessionKey, nil)
+	t.Cleanup(func() { _ = initiator.DeleteSecContext() })
+
+	apReq, _, err := initiator.InitSecContext("HTTP/seki.example.test", nil)
+	if err != nil {
+		t.Fatalf("InitSecContext: %v", err)
+	}
+
+	// Case-insensitive SPN match (http/ vs HTTP/).
+	acc, err := NewAcceptor(kt, "http/seki.example.test", 5*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, r, ok := acc.Principal(); ok || p != "" || r != "" {
+		t.Fatalf("pre-Accept Principal() = (%q, %q, %v), want empty/false", p, r, ok)
+	}
+
+	apRep, established, err := acc.Accept(apReq)
+	if err != nil || !established || len(apRep) == 0 {
+		t.Fatalf("Accept = (len=%d, established=%v, err=%v)", len(apRep), established, err)
+	}
+	if p, r, ok := acc.Principal(); !ok || p != "bob@EXAMPLE.TEST" || r != "EXAMPLE.TEST" {
+		t.Fatalf("post-Accept Principal() = (%q, %q, %v), want (bob@EXAMPLE.TEST, EXAMPLE.TEST, true)", p, r, ok)
+	}
+	// Mutual auth reply validates cleanly on initiator without running SASL.
+	if cont, more, merr := initiator.InitSecContext("HTTP/seki.example.test", apRep); merr != nil || more || len(cont) != 0 {
+		t.Fatalf("initiator mutual auth verification = (len=%d, more=%v, err=%v)", len(cont), more, merr)
+	}
+	if closeErr := acc.Close(); closeErr != nil {
+		t.Fatalf("Close: %v", closeErr)
+	}
+	if p, r, ok := acc.Principal(); ok || p != "" || r != "" {
+		t.Fatalf("post-Close Principal() = (%q, %q, %v), want empty/false", p, r, ok)
+	}
+
+	// Failed Accept must leave Principal empty/false.
+	accFail, err := NewAcceptor(kt, "HTTP/other.example.test", 5*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = accFail.Close() })
+	if _, _, err := accFail.Accept(apReq); err == nil {
+		t.Fatal("expected SPN mismatch to fail")
+	}
+	if p, r, ok := accFail.Principal(); ok || p != "" || r != "" {
+		t.Fatalf("failed-Accept Principal() = (%q, %q, %v), want empty/false", p, r, ok)
 	}
 }
 
