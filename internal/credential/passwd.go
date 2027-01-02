@@ -307,10 +307,12 @@ func buildKPasswdRequest(
 	ticket messages.Ticket,
 	sessionKey types.EncryptionKey,
 ) (kadmin.Request, types.Authenticator, error) {
+	// RFC 3244 §2: omit targname and targrealm for self-service password change.
+	// Populating targname/targrealm causes Active Directory to treat the request
+	// as an administrative SetPassword (requiring User-Force-Change-Password
+	// instead of SELF User-Change-Password), returning KRB5_KPASSWD_ACCESSDENIED.
 	chgpasswd := kadmin.ChangePasswdData{
 		NewPasswd: bytes.Clone(newPassword),
-		TargName:  cname,
-		TargRealm: realm,
 	}
 	defer clear(chgpasswd.NewPasswd)
 
