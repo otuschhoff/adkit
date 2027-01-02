@@ -80,6 +80,16 @@ func TestDialUsesOwnedAddressesWithoutAmbientDNS(t *testing.T) {
 	if _, err := provider.DialContext(t.Context(), "tcp", "unknown.example.test:88"); err == nil {
 		t.Fatal("unknown route accepted")
 	}
+	if _, err := provider.DialContext(t.Context(), "tcp", "dc.example.test:9999"); err == nil {
+		t.Fatal("unapproved port accepted for known KDC")
+	}
+	if _, err := provider.DialContext(t.Context(), "tcp", "unknown.example.test:464"); err == nil {
+		t.Fatal("kpasswd port accepted for unknown host")
+	}
+	// Known KDC host on RFC 3244 kpasswd port 464 must pass snapshot lookup (fail on dial/refused, not snapshot rejection).
+	if _, err := provider.DialContext(t.Context(), "tcp", "dc.example.test:464"); err != nil && err.Error() == "KDC address is not in the locator snapshot" {
+		t.Fatalf("known KDC host on kpasswd port 464 was rejected by locator snapshot: %v", err)
+	}
 }
 
 func TestBorrowedLocatorProvider(t *testing.T) {
