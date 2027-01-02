@@ -9,7 +9,7 @@ require (
 )
 
 require (
-	github.com/otuschhoff/gokrb5/v9 v9.7.12 // indirect
+	github.com/otuschhoff/gokrb5/v9 v9.7.14 // indirect
 	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect

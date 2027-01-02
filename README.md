@@ -2503,6 +2503,108 @@ See the runnable [admail example](examples/admail) and the
 [independent consumers](../integration/library-consumers). The example resolves
 one recipient; it does not implement SMTP delivery or sendmail compatibility.
 
+### Automatic principal password rotation (RFC 3244 `kpasswd` & `Acceptor` hot-reload)
+
+Keytab-backed service, machine, and cron/CLI principals can opt into automatic
+random password rotation over RFC 3244 (`kpasswd`, TCP port 464) with
+post-change KDC verification (`PA-ETYPE-INFO2` salt discovery) and atomic
+private keytab updates.
+
+**Long-running services/daemons (`Background: true`):**
+
+```go
+client, err := adclient.NewAD(adclient.ADOptions{
+    DNS: addns.Options{Domain: "example.com"},
+    Credentials: kerberos.Options{
+        Source:    kerberos.SourceKeytab,
+        Keytab:    "/etc/myapp/service.keytab",
+        Principal: "SVC-APP$@EXAMPLE.COM",
+        PasswordRotation: kerberos.PasswordRotationOptions{
+            Enabled:              true,
+            Interval:             7 * 24 * time.Hour, // default: 30d
+            Background:           true,               // rotates even while idle; drained by Close
+            AdditionalPrincipals: []string{"HTTP/app.example.com"},
+            OnRotated: func(ev kerberos.RotationEvent) {
+                // Non-secret diagnostics only (KVNO, timestamp, server, error).
+            },
+        },
+    },
+})
+```
+
+Or via `adcli.CredentialConfig` (flag-friendly for CLI/service binaries):
+
+```go
+credCfg := adcli.CredentialConfig{
+    Source:                     "keytab",
+    Keytab:                     "/etc/myapp/service.keytab",
+    Principal:                  "SVC-APP$@EXAMPLE.COM",
+    AutoRotatePassword:         true,
+    PasswordRotationInterval:   7 * 24 * time.Hour,
+    PasswordRotationBackground: true,
+    PasswordRotationSPNs:       []string{"HTTP/app.example.com"},
+}
+```
+
+**Short-running processes / cron jobs (no background goroutine needed):**
+Set `Enabled: true` and `Interval` (with `Background: false`). On every
+`Acquire`, `adkit` inspects the keytab's latest usable AES entry timestamp
+(falling back to file `mtime` when entry timestamps are zero, such as
+`ktutil`-created keytabs). If the key age is at least `Interval`, `Acquire`
+rotates the password before authenticating; if still fresh, zero `kpasswd`
+traffic occurs. If the password already expired between runs
+(`KDC_ERR_KEY_EXPIRED` on `krbtgt`), first `Acquire` rescues it via
+`kadmin/changepw` and retries automatically.
+
+**Server-side `kerberos.Acceptor` hot-reload:**
+Set `AcceptorOptions.AutoReload: true` (or call `(*Acceptor).Reload()` from
+`PasswordRotationOptions.OnRotated`). Combined with `RetainPreviousKVNOs: 1`
+(the default), rotated keytabs keep both the new KVNO and the immediate prior
+KVNO so in-flight client service tickets decrypt seamlessly during AD
+replication while older keys are pruned. Unrelated principals sharing the same
+keytab are preserved untouched.
+
+**Standalone & LDAP helpers:**
+- `kerberos.RotateKeytab(ctx, opts)` performs a one-shot, cross-process-locked
+  keytab rotation (for cron jobs, init containers, or external brokers).
+- `kerberos.ChangePassword(ctx, opts)` performs a standalone RFC 3244 change
+  authenticated by keytab or current password (optionally returning the newly
+  generated random password via `ReturnGeneratedPassword: true` for external
+  secret stores; callers own zeroing it with `clear(...)`).
+- `(*adclient.Client).RotatePassword`, `RotatePasswordIfDue`,
+  `StartPasswordRotation`, and `RotationStatus` expose manual control and
+  redacted status directly on the AD client.
+- `directory.ChangeUserPassword(ctx, mutator, userDN, oldPassword, newPassword)`
+  issues an atomic `[MS-ADTS]` LDAP `unicodePwd` `delete`+`add` self-change
+  (requiring only `Change Password` rights rather than admin `Reset Password`).
+
+**Key operational & security guarantees:**
+- **Zero construction I/O & goroutines:** `kerberos.New`, `adclient.NewAD`, and
+  `adclient.NewKeytab` still perform zero I/O and spawn zero goroutines.
+  Background rotation starts on the first successful keytab `Acquire` or via
+  explicit `StartPasswordRotation()` and cancels/joins cleanly in `Close(ctx)`.
+- **Authoritative AD salts & DC pinning:** RFC 3244 `kpasswd` runs over TCP
+  sequentially (never racing state mutations across DCs; failing over only on
+  pre-send dial failure, never blindly retrying after bytes are sent —
+  `ErrKPasswdPostSend`), enforces strict `AP-REP` mutual authentication, and
+  immediately verifies the new password with an AS-REQ pinned to the responding
+  DC to capture authoritative `PA-ETYPE-INFO2` salts (crucial for AD machine
+  accounts whose salt is `REALMhost/<fqdn>`) and KVNO before writing keys.
+- **Cross-process mutual exclusion:** Rotations acquire an exclusive advisory
+  lock on `<keytab>.lock` (`flock` on Unix, `LockFileEx` on Windows) and
+  re-check key age inside the lock so concurrent goroutines or overlapping
+  processes never double-rotate. The sibling `.lock` file is deliberately not
+  unlinked on Unix because unlinking an `flock` target breaks mutual exclusion.
+- **Safe failure semantics:** Automatic rotation on `Acquire` defaults to
+  fail-open (`Strict: false`) with bounded `FailureBackoff` (default `min(5m,
+  Interval/2)`) so a transient port-464 or minimum-age rejection (`*kerberos.KPasswdError`
+  with decoded `*kerberos.PasswordPolicy`) never takes down a service whose
+  existing keytab is still valid. Set `Strict: true` to fail `Acquire` on
+  rotation errors. Explicit `RotatePassword` calls always return errors. If the
+  DC accepts the new password but atomic disk publish fails, `ErrKeytabPublish`
+  is returned. All password buffers, derived keys, and marshaled keytabs are
+  zeroed with `clear(...)` on every exit path and never included in errors.
+
 ## Read-only service-ticket metadata
 
 **Released in `ad/v0.7.0`:** these diagnostic additions are not present in

@@ -466,6 +466,7 @@ func gssapiRuntimeKey(opts GSSAPIOptions, plan GSSAPIPlan) [sha256.Size]byte {
 		write("kt", plan.StaticOptions.Keytab)
 		write("cc", plan.StaticOptions.CCache)
 		write("pw", plan.StaticOptions.Password)
+		writeRotationFingerprint(write, plan.StaticOptions.PasswordRotation)
 	} else {
 		write("dom", plan.ADOptions.DNS.Domain)
 		write("src", string(plan.ADOptions.Credentials.Source))
@@ -474,8 +475,22 @@ func gssapiRuntimeKey(opts GSSAPIOptions, plan GSSAPIPlan) [sha256.Size]byte {
 		write("kt", plan.ADOptions.Credentials.Keytab)
 		write("cc", plan.ADOptions.Credentials.CCache)
 		write("pw", plan.ADOptions.Credentials.Password)
+		writeRotationFingerprint(write, plan.ADOptions.Credentials.PasswordRotation)
 	}
 	var sum [sha256.Size]byte
 	h.Sum(sum[:0])
 	return sum
+}
+
+func writeRotationFingerprint(write func(label, val string), rot kerberos.PasswordRotationOptions) {
+	write("rot_en", strconv.FormatBool(rot.Enabled))
+	write("rot_iv", rot.Interval.String())
+	write("rot_bg", strconv.FormatBool(rot.Background))
+	write("rot_st", strconv.FormatBool(rot.Strict))
+	write("rot_ln", strconv.Itoa(rot.PasswordLength))
+	write("rot_rk", strconv.Itoa(rot.RetainPreviousKVNOs))
+	write("rot_dk", strconv.FormatBool(rot.DisableRetainPreviousKVNOs))
+	for _, spn := range rot.AdditionalPrincipals {
+		write("rot_spn", spn)
+	}
 }

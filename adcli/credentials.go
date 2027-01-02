@@ -9,10 +9,13 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/otuschhoff/adkit/kerberos"
 	"github.com/otuschhoff/adkit/kerberos/keytab"
+	"github.com/otuschhoff/adkit/syntax"
 )
 
 const (
@@ -39,6 +42,31 @@ type CredentialConfig struct {
 	Realm                string
 	AllowFallback        bool
 	InferKeytabPrincipal bool
+	// AutoRotatePassword enables automatic RFC 3244 keytab password rotation
+	// when the keytab's latest key age reaches PasswordRotationInterval
+	// (defaulting to [kerberos.DefaultPasswordRotationInterval] / 30 days).
+	AutoRotatePassword bool
+	// PasswordRotationInterval sets the maximum key age before automatic
+	// rotation triggers. Requires AutoRotatePassword.
+	PasswordRotationInterval time.Duration
+	// PasswordRotationBackground enables a managed background rotation ticker
+	// for long-running services/daemons. Requires AutoRotatePassword.
+	PasswordRotationBackground bool
+	// PasswordRotationStrict fails Acquire if automatic rotation fails instead
+	// of continuing with the still-valid keytab. Requires AutoRotatePassword.
+	PasswordRotationStrict bool
+	// PasswordRotationLength optionally sets the generated random password
+	// length (12..128; 0 defaults to [kerberos.DefaultRotatedPasswordLength]).
+	PasswordRotationLength int
+	// PasswordRotationRetainKVNOs optionally sets how many previous KVNO
+	// generations to keep in the keytab (0 defaults to 1 unless
+	// PasswordRotationDropPreviousKVNOs is true).
+	PasswordRotationRetainKVNOs int
+	// PasswordRotationDropPreviousKVNOs prunes all prior KVNOs after rotation.
+	PasswordRotationDropPreviousKVNOs bool
+	// PasswordRotationSPNs lists additional SPNs in the same keytab belonging
+	// to the same AD account that should also receive rotated keys.
+	PasswordRotationSPNs []string
 }
 
 // ResolveEnvKeytab returns the first non-empty Kerberos client keytab path
@@ -73,7 +101,52 @@ func (c CredentialConfig) Validate() error {
 	if hasPKINITCA && !hasPKINIT {
 		return errors.New("PKINITCA requires both PKINITCert and PKINITKey")
 	}
-	return validateSourceFlags(src, hasKeytab, hasPKINIT, hasCCache, hasPassword, c.AllowFallback)
+	if err := validateSourceFlags(src, hasKeytab, hasPKINIT, hasCCache, hasPassword, c.AllowFallback); err != nil {
+		return err
+	}
+	return c.validateRotationFlags(src, hasKeytab)
+}
+
+func (c CredentialConfig) validateRotationFlags(src string, hasKeytab bool) error {
+	if c.PasswordRotationInterval < 0 || c.PasswordRotationLength < 0 || c.PasswordRotationRetainKVNOs < 0 {
+		return errors.New("password rotation interval, length, and retained KVNO count must be non-negative")
+	}
+	if c.PasswordRotationDropPreviousKVNOs && c.PasswordRotationRetainKVNOs > 0 {
+		return errors.New("PasswordRotationDropPreviousKVNOs cannot be combined with PasswordRotationRetainKVNOs > 0")
+	}
+	if c.PasswordRotationLength != 0 &&
+		(c.PasswordRotationLength < syntax.MinGeneratedPasswordLength || c.PasswordRotationLength > syntax.MaxGeneratedPasswordLength) {
+		return fmt.Errorf(
+			"PasswordRotationLength must be between %d and %d",
+			syntax.MinGeneratedPasswordLength, syntax.MaxGeneratedPasswordLength,
+		)
+	}
+	if !c.AutoRotatePassword {
+		if c.PasswordRotationInterval > 0 || c.PasswordRotationBackground || c.PasswordRotationStrict {
+			return errors.New("PasswordRotationInterval, PasswordRotationBackground, and PasswordRotationStrict require AutoRotatePassword")
+		}
+		return nil
+	}
+	if src != sourceAuto && src != sourceKeytab {
+		return fmt.Errorf("AutoRotatePassword is only supported with keytab credentials (source %q is unsupported)", src)
+	}
+	if !hasKeytab {
+		return errors.New("AutoRotatePassword requires a Keytab path")
+	}
+	return nil
+}
+
+func (c CredentialConfig) buildRotationOptions() kerberos.PasswordRotationOptions {
+	return kerberos.PasswordRotationOptions{
+		Enabled:                    c.AutoRotatePassword,
+		Interval:                   c.PasswordRotationInterval,
+		Background:                 c.PasswordRotationBackground,
+		Strict:                     c.PasswordRotationStrict,
+		PasswordLength:             c.PasswordRotationLength,
+		RetainPreviousKVNOs:        c.PasswordRotationRetainKVNOs,
+		DisableRetainPreviousKVNOs: c.PasswordRotationDropPreviousKVNOs,
+		AdditionalPrincipals:       slices.Clone(c.PasswordRotationSPNs),
+	}
 }
 
 func validateSourceFlags(src string, hasKeytab, hasPKINIT, hasCCache, hasPassword, allowFallback bool) error {
@@ -153,6 +226,7 @@ func (c CredentialConfig) buildForGOOS(goos string) (kerberos.Options, error) {
 			opts.Keytab = acct.Path
 			opts.Principal = acct.Principal
 			opts.Realm = acct.Realm
+			opts.PasswordRotation = c.buildRotationOptions()
 			return opts, nil
 		}
 		absKeytab, absErr := keytab.ResolvePath(c.Keytab)
@@ -161,6 +235,7 @@ func (c CredentialConfig) buildForGOOS(goos string) (kerberos.Options, error) {
 		}
 		opts.Source = kerberos.SourceKeytab
 		opts.Keytab = absKeytab
+		opts.PasswordRotation = c.buildRotationOptions()
 	case sourcePKINIT:
 		opts.Source = kerberos.SourcePKINIT
 		if pkErr := kerberos.ConfigurePKINIT(&opts, c.PKINITCert, c.PKINITKey, c.PKINITCA); pkErr != nil {
@@ -232,6 +307,14 @@ func (c CredentialConfig) isolatedAttempt(base CredentialConfig, src string) Cre
 	switch src {
 	case sourceKeytab:
 		attempt.Keytab = strings.TrimSpace(c.Keytab)
+		attempt.AutoRotatePassword = c.AutoRotatePassword
+		attempt.PasswordRotationInterval = c.PasswordRotationInterval
+		attempt.PasswordRotationBackground = c.PasswordRotationBackground
+		attempt.PasswordRotationStrict = c.PasswordRotationStrict
+		attempt.PasswordRotationLength = c.PasswordRotationLength
+		attempt.PasswordRotationRetainKVNOs = c.PasswordRotationRetainKVNOs
+		attempt.PasswordRotationDropPreviousKVNOs = c.PasswordRotationDropPreviousKVNOs
+		attempt.PasswordRotationSPNs = slices.Clone(c.PasswordRotationSPNs)
 	case sourcePKINIT:
 		attempt.PKINITCert = strings.TrimSpace(c.PKINITCert)
 		attempt.PKINITKey = strings.TrimSpace(c.PKINITKey)

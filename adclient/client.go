@@ -126,6 +126,7 @@ type KeytabOptions struct {
 	PrincipalSelector                kerberos.PrincipalSelector
 	PrincipalMethods                 []kerberos.PrincipalMethod
 	ReadProfile                      ReadProfile
+	PasswordRotation                 kerberos.PasswordRotationOptions
 }
 
 // Client coordinates authenticated directory operations and owns its LDAP sessions.
@@ -323,6 +324,7 @@ func NewKeytab(options KeytabOptions) (*Client, error) {
 		Source: kerberos.SourceKeytab, Keytab: options.Keytab,
 		Principal: options.Principal, PrincipalSelector: options.PrincipalSelector, PrincipalMethods: options.PrincipalMethods,
 		Realm: options.Realm, KDCProvider: provider, Hooks: kerbHooks,
+		PasswordRotation: options.PasswordRotation,
 	})
 	if err != nil {
 		return nil, errors.Join(err, locator.Close(context.Background()))
@@ -336,6 +338,61 @@ func NewKeytab(options KeytabOptions) (*Client, error) {
 	}
 	client.owned = true
 	return client, nil
+}
+
+// RotatePassword forces an immediate RFC 3244 keytab password rotation on the
+// client's underlying Kerberos credential owner.
+func (client *Client) RotatePassword(ctx context.Context) (kerberos.RotationResult, error) {
+	creds, err := client.rotationCredentials()
+	if err != nil {
+		return kerberos.RotationResult{}, err
+	}
+	return creds.RotatePassword(ctx) //nolint:wrapcheck // Preserve kerberos rotation sentinel and *KPasswdError types.
+}
+
+// RotatePasswordIfDue checks the underlying keytab's age against its configured
+// rotation interval and rotates only when overdue.
+func (client *Client) RotatePasswordIfDue(ctx context.Context) (kerberos.RotationResult, error) {
+	creds, err := client.rotationCredentials()
+	if err != nil {
+		return kerberos.RotationResult{}, err
+	}
+	return creds.RotatePasswordIfDue(ctx) //nolint:wrapcheck // Preserve kerberos rotation sentinel and *KPasswdError types.
+}
+
+// StartPasswordRotation starts the managed background password-rotation loop
+// on the client's underlying Kerberos credential owner (drained by Close).
+func (client *Client) StartPasswordRotation() error {
+	creds, err := client.rotationCredentials()
+	if err != nil {
+		return err
+	}
+	return creds.StartPasswordRotation() //nolint:wrapcheck // Preserve kerberos lifecycle errors.
+}
+
+// RotationStatus returns detached, non-secret password rotation diagnostics
+// from the client's underlying Kerberos credential owner.
+func (client *Client) RotationStatus() kerberos.RotationStatus {
+	if client == nil || client.options.Credentials == nil {
+		return kerberos.RotationStatus{}
+	}
+	return client.options.Credentials.RotationStatus()
+}
+
+func (client *Client) rotationCredentials() (*kerberos.Credentials, error) {
+	if client == nil {
+		return nil, ErrClosed
+	}
+	client.mu.Lock()
+	closed := client.closed
+	client.mu.Unlock()
+	if closed {
+		return nil, ErrClosed
+	}
+	if client.options.Credentials == nil {
+		return nil, kerberos.ErrPasswordRotationUnsupported
+	}
+	return client.options.Credentials, nil
 }
 
 // FindUnique performs one complete authenticated read with no automatic replay.

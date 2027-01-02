@@ -291,6 +291,69 @@ func ResetUserPassword(
 	return nil
 }
 
+// ChangeUserPassword performs an Active Directory LDAP self-service password
+// change ([MS-ADTS] §3.1.1.3.1.5.1) by encoding oldPassword and newPassword as
+// UTF-16LE unicodePwd via [syntax.EncodeUnicodePwd], zeroing both encoded
+// buffers before returning, and issuing a single atomic LDAP Modify request
+// that deletes oldPassword and adds newPassword.
+//
+// Unlike [ResetUserPassword] (which issues a single replace requiring the
+// administrative Reset Password right), ChangeUserPassword requires only the
+// self-service Change Password extended right over an encrypted transport
+// (LDAPS, StartTLS, or GSS-sealed LDAP).
+func ChangeUserPassword(
+	ctx context.Context,
+	mutator Mutator,
+	userDN string,
+	oldPassword, newPassword []byte,
+) error {
+	if ctx == nil || mutator == nil {
+		return fmt.Errorf("change user password: %w: context and mutator required", ErrMalformed)
+	}
+	if err := validateDirectoryDN(userDN); err != nil {
+		return fmt.Errorf("change user password dn: %w", err)
+	}
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("start change user password: %w", err)
+	}
+	encodedOld, err := syntax.EncodeUnicodePwd(oldPassword)
+	if err != nil {
+		return fmt.Errorf("encode old unicodePwd: %w", err)
+	}
+	defer clear(encodedOld)
+
+	encodedNew, err := syntax.EncodeUnicodePwd(newPassword)
+	if err != nil {
+		return fmt.Errorf("encode new unicodePwd: %w", err)
+	}
+	defer clear(encodedNew)
+
+	req := adldap.MutationRequest{
+		Operation: adldap.MutationModify,
+		DN:        userDN,
+		Changes: []adldap.MutationChange{
+			{
+				Operation: adldap.MutationDeleteValues,
+				Attribute: adldap.Attribute{
+					Name:   attrUnicodePwd,
+					Values: [][]byte{encodedOld},
+				},
+			},
+			{
+				Operation: adldap.MutationAddValues,
+				Attribute: adldap.Attribute{
+					Name:   attrUnicodePwd,
+					Values: [][]byte{encodedNew},
+				},
+			},
+		},
+	}
+	if _, err := mutator.Mutate(ctx, req); err != nil {
+		return fmt.Errorf("change password on %q: %w", userDN, err)
+	}
+	return nil
+}
+
 func replaceTextChange(attr, value string) adldap.MutationChange {
 	return adldap.MutationChange{
 		Operation: adldap.MutationReplaceValues,

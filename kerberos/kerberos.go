@@ -99,6 +99,10 @@ type Options struct {
 	MaxClients        int
 	TTL               time.Duration
 	Hooks             observe.Hooks
+	// PasswordRotation optionally enables automatic or background RFC 3244
+	// password rotation for keytab-backed principals. Construction remains
+	// I/O-free and starts zero goroutines.
+	PasswordRotation PasswordRotationOptions
 }
 
 // Credentials must not be copied. File replacement retires its previous
@@ -114,6 +118,7 @@ type Credentials struct {
 	lifecycle         context.Context
 	stop              context.CancelFunc
 	active            int
+	bgActive          int
 	changed           chan struct{}
 	source            Source
 	path              string
@@ -126,6 +131,7 @@ type Credentials struct {
 	nativeCredentials int
 	nativeContexts    int
 	nativeFailed      map[*nativeReference]func() error
+	rotation          rotationState
 }
 
 // Lease holds a scoped reference to authenticated credentials.
@@ -178,6 +184,9 @@ func New(options Options) (*Credentials, error) {
 	}
 	options.Realm = realm
 	if err := validatePasswordAndCCache(&options, methods, username); err != nil {
+		return nil, err
+	}
+	if err := validatePasswordRotationOptions(&options, methods); err != nil {
 		return nil, err
 	}
 	return newOwner(options, username, realm)
@@ -322,7 +331,7 @@ func (owner *Credentials) Close(ctx context.Context) error {
 	}
 	for {
 		owner.mu.Lock()
-		active, changed := owner.active+owner.nativeActive, owner.changed
+		active, changed := owner.active+owner.nativeActive+owner.bgActive, owner.changed
 		pending := make(map[*nativeReference]func() error, len(owner.nativeFailed))
 		maps.Copy(pending, owner.nativeFailed)
 		owner.mu.Unlock()
@@ -396,15 +405,30 @@ func (owner *Credentials) acquire(ctx context.Context) (*Lease, error) {
 	pinned, source, path := owner.selected, owner.source, owner.path
 	owner.mu.Unlock()
 	if pinned {
+		if source == SourceKeytab {
+			if err := owner.maybeAutoRotateOnAcquire(ctx); err != nil {
+				return nil, err
+			}
+		}
 		return owner.acquireSource(ctx, source, path)
 	}
 	_, err, _ := owner.selection.Do(ctx, "initial_credentials", owner.selectSource)
+	if err != nil && errors.Is(err, ErrAuthentication) && owner.options.PasswordRotation.Enabled && owner.options.Keytab != "" {
+		if rotRes, rotErr := owner.rotateControlled(ctx, false, true); rotErr == nil && rotRes.Rotated {
+			_, err, _ = owner.selection.Do(ctx, "initial_credentials", owner.selectSource)
+		}
+	}
 	if err != nil {
 		return nil, fmt.Errorf("select Kerberos credential source: %w", err)
 	}
 	owner.mu.Lock()
 	source, path = owner.source, owner.path
 	owner.mu.Unlock()
+	if source == SourceKeytab {
+		if err := owner.maybeAutoRotateOnAcquire(ctx); err != nil {
+			return nil, err
+		}
+	}
 	return owner.acquireSource(ctx, source, path)
 }
 
